@@ -1,10 +1,6 @@
 import json
 
-data = {
-    "name": "Laptop",
-    "price": 50000,
-    "available": True
-}
+data = {"name": "Laptop", "price": 50000, "available": True}
 
 json_data = json.dumps(data)
 result = json.loads(json_data)
