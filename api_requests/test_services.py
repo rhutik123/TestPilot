@@ -4,8 +4,6 @@ from django.test import SimpleTestCase
 from unittest.mock import patch
 from .services import execute_request
 import socket
-from unittest.mock import patch
-import socket
 
 
 class ExecuteRequestTests(SimpleTestCase):
@@ -239,32 +237,15 @@ class ExecuteRequestTests(SimpleTestCase):
             b"Hello from TestPilot"
         )
 
-    @patch("api_requests.services.socket.getaddrinfo")
-    def test_custom_client_does_not_follow_redirects(self, mock_dns):
-        mock_dns.return_value = [
-            (
-                socket.AF_INET,
-                socket.SOCK_STREAM,
-                6,
-                "",
-                ("93.184.216.34", 443),
-            )
-        ]
 
-        def mock_handler(request):
-            return httpx.Response(
-                302,
-                headers={"Location": "https://example.org/redirected"},
-            )
 
-        transport = httpx.MockTransport(mock_handler)
 
 class UnsafeURLTests(SimpleTestCase):
 
     def setUp(self):
         self.api_request = SimpleNamespace(
             method="GET",
-            url="https://localhost/api/products/",
+            url="https://example.com/api/products/",
             headers={},
             query_params={},
             body_type="none",
@@ -290,9 +271,9 @@ class UnsafeURLTests(SimpleTestCase):
             execute_request(self.api_request)
 
     @patch("api_requests.services.socket.getaddrinfo")
-    def test_hostname_resolving_to_private_ip_is_rejected(self, mock_dns):
-        self.api_request.url = "https://example.com/api/"
-
+    def test_hostname_resolving_to_private_ip_is_rejected(
+        self, mock_dns
+    ):
         mock_dns.return_value = [
             (
                 socket.AF_INET,
@@ -302,6 +283,124 @@ class UnsafeURLTests(SimpleTestCase):
                 ("127.0.0.1", 443),
             )
         ]
+
+        with self.assertRaises(ValueError):
+            execute_request(self.api_request)
+
+    @patch("api_requests.services.socket.getaddrinfo")
+    def test_hostname_with_mixed_public_and_private_ips_is_rejected(
+        self, mock_dns
+    ):
+        mock_dns.return_value = [
+            (
+                socket.AF_INET,
+                socket.SOCK_STREAM,
+                6,
+                "",
+                ("93.184.216.34", 443),
+            ),
+            (
+                socket.AF_INET,
+                socket.SOCK_STREAM,
+                6,
+                "",
+                ("192.168.1.10", 443),
+            ),
+        ]
+
+        with self.assertRaises(ValueError):
+            execute_request(self.api_request)
+
+    @patch("api_requests.services.socket.getaddrinfo")
+    def test_hostname_with_no_dns_results_is_rejected(
+        self, mock_dns
+    ):
+        mock_dns.return_value = []
+
+        with self.assertRaises(ValueError):
+            execute_request(self.api_request)
+
+    @patch("api_requests.services.socket.getaddrinfo")
+    def test_redirect_response_is_not_followed(self, mock_dns):
+        mock_dns.return_value = [
+            (
+                socket.AF_INET,
+                socket.SOCK_STREAM,
+                6,
+                "",
+                ("93.184.216.34", 443),
+            )
+        ]
+
+        def mock_handler(request):
+            return httpx.Response(
+                302,
+                headers={
+                    "Location": "https://example.org/redirected"
+                },
+            )
+
+        transport = httpx.MockTransport(mock_handler)
+
+        with httpx.Client(transport=transport) as client:
+            response = execute_request(
+                self.api_request,
+                client=client,
+            )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(
+            response.headers["location"],
+            "https://example.org/redirected",
+        )
+
+    @patch("api_requests.services.socket.getaddrinfo")
+    def test_redirect_to_private_destination_is_not_followed(
+        self, mock_dns
+    ):
+        mock_dns.return_value = [
+            (
+                socket.AF_INET,
+                socket.SOCK_STREAM,
+                6,
+                "",
+                ("93.184.216.34", 443),
+            )
+        ]
+
+        def mock_handler(request):
+            return httpx.Response(
+                302,
+                headers={
+                    "Location": "http://127.0.0.1/admin"
+                },
+            )
+
+        transport = httpx.MockTransport(mock_handler)
+
+        with httpx.Client(transport=transport) as client:
+            response = execute_request(
+                self.api_request,
+                client=client,
+            )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(
+            response.headers["location"],
+            "http://127.0.0.1/admin",
+        )
+
+
+    def test_cloud_metadata_ip_is_rejected(self):
+        self.api_request.url = "http://169.254.169.254/latest/meta-data/"
+
+        with self.assertRaises(ValueError):
+            execute_request(self.api_request)
+
+
+    @patch("api_requests.services.socket.getaddrinfo")
+    def test_dns_resolution_failure_is_rejected(self, mock_dns):
+        mock_dns.side_effect = socket.gaierror("DNS resolution failed")
 
         with self.assertRaises(ValueError):
             execute_request(self.api_request)

@@ -4,7 +4,6 @@ from django.shortcuts import get_object_or_404, redirect, render
 from workspaces.models import Workspace
 from .forms import APIRequestForm
 from .models import APIRequest
-from urllib import parse
 from django.conf import settings
 from django.http import HttpResponseForbidden
 from django.views.decorators.http import require_POST
@@ -105,14 +104,37 @@ def api_request_execute(request, workspace_id, request_id):
         workspace=workspace
     )
 
-    hostname = urlparse(api_request.url).hostname
+    parsed_url = urlparse(api_request.url)
 
-    allowed_hosts = getattr(
-        settings,
-        "TESTPILOT_ALLOWED_API_HOSTS",
-        set()
-    )
+    hostname = (parsed_url.hostname or "").rstrip(".").lower()
 
+    allowed_hosts = {
+        host.rstrip(".").lower()
+        for host in getattr(
+            settings,
+            "TESTPILOT_ALLOWED_API_HOSTS",
+            set()
+        )
+    }
+
+    try:
+        port = parsed_url.port
+    except ValueError:
+        return HttpResponseForbidden("Invalid destination port.")
+
+    # Only allow HTTPS.
+    if parsed_url.scheme.lower() != "https":
+        return HttpResponseForbidden(
+            "Only HTTPS destinations are allowed."
+        )
+
+    # Only allow the standard HTTPS port.
+    if port not in (None, 443):
+        return HttpResponseForbidden(
+            "Requests to this port are not allowed."
+        )
+
+    # Only allow explicitly approved hosts.
     if hostname not in allowed_hosts:
         return HttpResponseForbidden(
             "Requests to this destination are not allowed."

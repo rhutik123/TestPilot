@@ -136,3 +136,32 @@ class APIRequestExecutionViewTests(TestCase):
         self.assertEqual(response.status_code, 405)
 
         mock_execute.assert_not_called()
+
+
+    @patch("api_requests.views.execute_and_save")
+    def test_http_destination_is_rejected(self, mock_execute):
+        self.client.force_login(self.user)
+
+        self.api_request.url = (
+            f"http://{ALLOWED_HOST}/api/products/"
+        )
+        self.api_request.save()
+
+        response = self.client.post(self.execute_url)
+
+        self.assertEqual(response.status_code, 403)
+        mock_execute.assert_not_called()
+
+    @patch("api_requests.views.execute_and_save")
+    def test_non_standard_port_is_rejected(self, mock_execute):
+        self.client.force_login(self.user)
+
+        self.api_request.url = (
+            f"https://{ALLOWED_HOST}:8443/api/products/"
+        )
+        self.api_request.save()
+
+        response = self.client.post(self.execute_url)
+
+        self.assertEqual(response.status_code, 403)
+        mock_execute.assert_not_called()
