@@ -27,6 +27,10 @@
                         {{ user.username }}
                     </span>
 
+                    <a class="nav-link" href="{% url 'run-history' %}">
+                        Execution History
+                    </a>
+
                     <form method="post" action="{% url 'logout' %}">
                         {% csrf_token %}
                         <button class="btn btn-outline-light btn-sm">

@@ -30,6 +30,11 @@
             <strong>Last updated:</strong> {{ workspace.updated_at }}
         </p>
 
+        <a href="{% url 'api-request-list' workspace.id %}"
+           class="btn btn-primary mt-3">
+            View API Requests
+        </a>
+
     </div>
 </div>
 

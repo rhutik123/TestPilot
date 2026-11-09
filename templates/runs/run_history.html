@@ -1,0 +1,93 @@
+
+{% extends "base.html" %}
+
+{% block title %}Execution History | TestPilot{% endblock %}
+
+{% block content %}
+
+<div class="mb-4">
+    <h2>Execution History</h2>
+    <p class="text-muted">
+        View your previous API request executions.
+    </p>
+</div>
+
+{% if runs %}
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle">
+
+            <thead class="table-light">
+                <tr>
+                    <th>Request</th>
+                    <th>Method</th>
+                    <th>Status</th>
+                    <th>Response Time</th>
+                    <th>Executed At</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for run in runs %}
+                    <tr>
+                        <td>
+                            {% if run.api_request %}
+                                {{ run.api_request.name }}
+                            {% else %}
+                                {{ run.request_snapshot.name|default:"Deleted Request" }}
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {{ run.request_snapshot.method|default:"N/A" }}
+                        </td>
+
+                        <td>
+                            {% if run.status_code %}
+                                <span class="badge bg-success">
+                                    {{ run.status_code }}
+                                </span>
+                            {% else %}
+                                <span class="badge bg-danger">
+                                    Failed
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if run.response_time_ms != None %}
+                                {{ run.response_time_ms|floatformat:2 }} ms
+                            {% else %}
+                                N/A
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {{ run.created_at|date:"d M Y, H:i:s" }}
+                        </td>
+
+                        <td>
+                            <a href="{% url 'run-detail' run.id %}"
+                               class="btn btn-outline-primary btn-sm">
+                                View Details
+                            </a>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+
+        </table>
+    </div>
+
+{% else %}
+    <div class="alert alert-info">
+        No execution history available yet.
+    </div>
+{% endif %}
+
+<a href="{% url 'workspace-list' %}"
+   class="btn btn-outline-secondary mt-3">
+    Back to Workspaces
+</a>
+
+{% endblock %}

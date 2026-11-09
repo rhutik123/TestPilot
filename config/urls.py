@@ -22,4 +22,6 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("accounts/", include("django.contrib.auth.urls")),
     path("workspaces/", include("workspaces.urls")),
+    path("", include("api_requests.urls")),
+    path("runs/", include("runs.urls")),
 ]

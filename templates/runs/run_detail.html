@@ -1,0 +1,122 @@
+
+{% extends "base.html" %}
+
+{% block title %}Run Details | TestPilot{% endblock %}
+
+{% block content %}
+
+<div class="mb-4">
+    <a href="{% url 'run-history' %}" class="text-decoration-none">
+        &larr; Back to Execution History
+    </a>
+</div>
+
+<div class="mb-4">
+    <h2>Execution Details</h2>
+    <p class="text-muted">
+        {{ run.request_snapshot.name }}
+    </p>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body">
+
+        <h5 class="card-title">Execution Summary</h5>
+
+        <hr>
+
+        <p>
+            <strong>Request:</strong>
+            {{ run.request_snapshot.name }}
+        </p>
+
+        <p>
+            <strong>Method:</strong>
+            {{ run.request_snapshot.method }}
+        </p>
+
+        <p class="text-break">
+            <strong>URL:</strong>
+            {{ run.request_snapshot.url }}
+        </p>
+
+        <p>
+            <strong>Status:</strong>
+            {% if run.status_code %}
+                <span class="badge bg-success">
+                    {{ run.status_code }}
+                </span>
+            {% else %}
+                <span class="badge bg-danger">
+                    Failed
+                </span>
+            {% endif %}
+        </p>
+
+        <p>
+            <strong>Response Time:</strong>
+            {% if run.response_time_ms != None %}
+                {{ run.response_time_ms|floatformat:2 }} ms
+            {% else %}
+                N/A
+            {% endif %}
+        </p>
+
+        <p>
+            <strong>Executed At:</strong>
+            {{ run.created_at|date:"d M Y, H:i:s" }}
+        </p>
+
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body">
+
+        <h5 class="card-title">Response Headers</h5>
+
+        <hr>
+
+        {% if run.response_headers %}
+            <pre class="bg-light p-3 rounded text-break">{{ run.response_headers|pprint }}</pre>
+        {% else %}
+            <p class="text-muted mb-0">
+                No response headers available.
+            </p>
+        {% endif %}
+
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body">
+
+        <h5 class="card-title">Response Body / Error</h5>
+
+        <hr>
+
+        {% if run.response_truncated %}
+            <div class="alert alert-warning" role="alert">
+                <strong>Response truncated!</strong>
+                TestPilot reached its 1 MB response limit.
+                Only the first 1 MB of the response has been saved.
+            </div>
+        {% endif %}
+
+        {% if run.response_body %}
+            <pre class="bg-light p-3 rounded text-break">{{ run.response_body }}</pre>
+        {% else %}
+            <p class="text-muted mb-0">
+                No response body available.
+            </p>
+        {% endif %}
+
+    </div>
+</div>
+
+<a href="{% url 'run-history' %}"
+   class="btn btn-outline-secondary">
+    Back to History
+</a>
+
+{% endblock %}

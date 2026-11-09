@@ -133,3 +133,7 @@ MAILERS = {
 LOGIN_REDIRECT_URL = "/admin/"
 LOGOUT_REDIRECT_URL = "/accounts/login/"
 LOGIN_URL = "/accounts/login/"
+
+TESTPILOT_ALLOWED_API_HOSTS = {
+    "humble-space-guacamole-q6vvv96jqg624x7w-8000.app.github.dev"
+}

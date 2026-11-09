@@ -1,3 +1,126 @@
-from django.shortcuts import render
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import get_object_or_404, redirect, render
 
-# Create your views here.
+from workspaces.models import Workspace
+from .forms import APIRequestForm
+from .models import APIRequest
+from urllib import parse
+from django.conf import settings
+from django.http import HttpResponseForbidden
+from django.views.decorators.http import require_POST
+from urllib.parse import urlparse
+from runs.execution import execute_and_save
+
+@login_required
+def api_request_list(request, workspace_id):
+    workspace = get_object_or_404(
+        Workspace,
+        pk=workspace_id,
+        owner=request.user
+    )
+
+    api_requests = APIRequest.objects.filter(workspace=workspace)
+
+    return render(
+        request,
+        "api_requests/request_list.html",
+        {
+            "workspace": workspace,
+            "api_requests": api_requests,
+        }
+    )
+
+
+@login_required
+def api_request_create(request, workspace_id):
+    workspace = get_object_or_404(
+        Workspace,
+        pk=workspace_id,
+        owner=request.user
+    )
+
+    if request.method == "POST":
+        form = APIRequestForm(request.POST)
+
+        if form.is_valid():
+            api_request = form.save(commit=False)
+            api_request.workspace = workspace
+            api_request.save()
+
+            return redirect(
+                "api-request-list",
+                workspace_id=workspace.id
+            )
+    else:
+        form = APIRequestForm()
+
+    return render(
+        request,
+        "api_requests/request_form.html",
+        {
+            "form": form,
+            "workspace": workspace,
+        }
+    )
+
+@login_required
+def api_request_edit(request, workspace_id, request_id):
+    workspace = get_object_or_404(
+        Workspace,
+        pk=workspace_id,
+        owner=request.user
+    )
+
+    api_request = get_object_or_404(
+        APIRequest,
+        pk=request_id,
+        workspace = workspace
+    )
+
+    if request.method == "POST":
+        form = APIRequestForm(request.POST, instance=api_request)
+
+        if form.is_valid():
+            form.save()
+
+            return redirect("api-request-list", workspace_id=workspace_id)
+
+    else:
+        form = APIRequestForm(instance=api_request)
+
+    return render(request, "api_requests/request_form.html",{"form":form, "workspace":workspace, "api_request":api_request})
+
+@login_required
+@require_POST
+def api_request_execute(request, workspace_id, request_id):
+    workspace = get_object_or_404(
+        Workspace,
+        pk=workspace_id,
+        owner=request.user
+    )
+
+    api_request = get_object_or_404(
+        APIRequest,
+        pk=request_id,
+        workspace=workspace
+    )
+
+    hostname = urlparse(api_request.url).hostname
+
+    allowed_hosts = getattr(
+        settings,
+        "TESTPILOT_ALLOWED_API_HOSTS",
+        set()
+    )
+
+    if hostname not in allowed_hosts:
+        return HttpResponseForbidden(
+            "Requests to this destination are not allowed."
+        )
+
+    run = execute_and_save(api_request)
+
+    return redirect(
+        "run-detail",
+        run_id=run.id
+    )
