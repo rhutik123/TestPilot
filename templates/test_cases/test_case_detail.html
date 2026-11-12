@@ -1,0 +1,100 @@
+
+{% extends "base.html" %}
+
+{% block title %}Test Case Details | TestPilot{% endblock %}
+
+{% block content %}
+
+<div class="container mt-4">
+
+    <div class="mb-4">
+        <a href="{% url 'test-case-list' workspace.id api_request.id %}"
+           class="text-decoration-none">
+            &larr; Back to Test Cases
+        </a>
+    </div>
+
+    <div class="mb-4">
+        <h2>{{ test_case.name }}</h2>
+        <p class="text-muted mb-1">
+            API Request: {{ api_request.name }}
+        </p>
+        <p class="text-muted">
+            {{ test_case.description|default:"No description provided." }}
+        </p>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4>Assertions</h4>
+
+        <a href="{% url 'assertion-create' workspace.id api_request.id test_case.id %}"
+           class="btn btn-primary">
+            Add Assertion
+        </a>
+    </div>
+
+    {% if assertions %}
+        <div class="row">
+
+            {% for assertion in assertions %}
+                <div class="col-md-6 mb-3">
+
+                    <div class="card shadow-sm">
+                        <div class="card-body">
+
+                            <h5 class="card-title">
+                                {{ assertion.get_assertion_type_display }}
+                            </h5>
+
+                            <p class="mb-1">
+                                <strong>Expected value:</strong>
+                            </p>
+
+                            <pre class="bg-light p-2 rounded text-break">{{ assertion.expected_value|pprint }}</pre>
+
+                            {% if assertion.configuration %}
+                                <p class="mb-1">
+                                    <strong>Configuration:</strong>
+                                </p>
+
+                                <pre class="bg-light p-2 rounded text-break">{{ assertion.configuration|pprint }}</pre>
+                            {% endif %}
+
+                            <div class="d-flex gap-2 mt-3">
+
+                                <a href="{% url 'assertion-edit' workspace.id api_request.id test_case.id assertion.id %}"
+                                   class="btn btn-outline-primary btn-sm">
+                                    Edit
+                                </a>
+
+                                <form method="POST"
+                                      action="{% url 'assertion-delete' workspace.id api_request.id test_case.id assertion.id %}"
+                                      onsubmit="return confirm('Are you sure you want to delete this assertion?');">
+
+                                    {% csrf_token %}
+
+                                    <button type="submit"
+                                            class="btn btn-outline-danger btn-sm">
+                                        Delete
+                                    </button>
+
+                                </form>
+
+                            </div>
+
+                        </div>
+                    </div>
+
+                </div>
+            {% endfor %}
+
+        </div>
+    {% else %}
+        <div class="alert alert-info">
+            No assertions added yet. Add your first assertion to this test case.
+        </div>
+    {% endif %}
+
+</div>
+
+{% endblock %}

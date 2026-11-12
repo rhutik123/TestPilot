@@ -24,6 +24,7 @@
                 <div class="col-md-6 mb-3">
                     <div class="card shadow-sm">
                         <div class="card-body">
+
                             <h5 class="card-title">
                                 {{ api_request.name }}
                             </h5>
@@ -32,19 +33,26 @@
                                 {{ api_request.method }}
                             </span>
 
-                            <div class="mt-3 d-flex gap-2">
+                            <div class="mt-3 d-flex gap-2 flex-wrap">
 
                                 <a href="{% url 'api-request-edit' workspace.id api_request.id %}"
-                                class="btn btn-outline-primary btn-sm">
+                                   class="btn btn-outline-primary btn-sm">
                                     Edit Request
                                 </a>
 
+                                <a href="{% url 'test-case-list' workspace.id api_request.id %}"
+                                   class="btn btn-outline-dark btn-sm">
+                                    Manage Test Cases
+                                </a>
+
                                 <form method="POST"
-                                    action="{% url 'api-request-execute' workspace.id api_request.id %}">
+                                      action="{% url 'api-request-execute' workspace.id api_request.id %}">
                                     {% csrf_token %}
 
-                                    <button type="submit" class="btn btn-success btn-sm">
-                                        <i class="bi bi-play-fill"></i> Execute Request
+                                    <button type="submit"
+                                            class="btn btn-success btn-sm">
+                                        <i class="bi bi-play-fill"></i>
+                                        Execute Request
                                     </button>
                                 </form>
 

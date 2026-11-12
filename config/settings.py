@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     "api_requests",
     "request_collections",
     "runs",
+    "test_cases",
 ]
 
 MIDDLEWARE = [

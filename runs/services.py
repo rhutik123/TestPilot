@@ -1,7 +1,7 @@
 
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-from .models import Run
+from .models import Run, AssertionResult
 
 
 SENSITIVE_KEYS = {
@@ -108,3 +108,59 @@ def save_run(api_request, response, response_time_ms):
     )
 
     return run
+
+
+def save_assertion_result(run, assertion, evaluation):
+    """
+    Save an individual assertion evaluation result safely.
+    """
+
+    assertion_type = assertion.assertion_type
+    configuration = assertion.configuration
+
+    snapshot = {
+        "assertion_type": assertion_type,
+        "configuration": redact_sensitive_values(configuration),
+        "expected_value": redact_sensitive_values({
+            "value": assertion.expected_value
+        })["value"],
+    }
+
+    expected_value = evaluation["expected_value"]
+    actual_value = evaluation["actual_value"]
+
+    # Identify assertions that may expose sensitive values.
+    sensitive_value = False
+
+    if assertion_type == "header_equals":
+        sensitive_value = is_sensitive_key(
+            configuration.get("header", "")
+        )
+
+    elif assertion_type == "json_path_equals":
+        path = configuration.get("json_path", "")
+        last_key = path.split(".")[-1] if path else ""
+        sensitive_value = is_sensitive_key(last_key)
+
+    if sensitive_value:
+        expected_value = "[REDACTED]"
+        actual_value = "[REDACTED]"
+        snapshot["expected_value"] = "[REDACTED]"
+    else:
+        expected_value = redact_sensitive_values({
+            "value": expected_value
+        })["value"]
+
+        actual_value = redact_sensitive_values({
+            "value": actual_value
+        })["value"]
+
+    return AssertionResult.objects.create(
+        run=run,
+        assertion=assertion,
+        assertion_snapshot=snapshot,
+        passed=evaluation["passed"],
+        expected_value=expected_value,
+        actual_value=actual_value,
+        message=evaluation["message"],
+    )

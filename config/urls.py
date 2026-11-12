@@ -24,4 +24,5 @@ urlpatterns = [
     path("workspaces/", include("workspaces.urls")),
     path("", include("api_requests.urls")),
     path("runs/", include("runs.urls")),
+    path("", include("test_cases.urls")),
 ]

@@ -70,6 +70,109 @@
     </div>
 </div>
 
+<!-- Assertion Results -->
+<div class="card mb-4">
+    <div class="card-body">
+
+        <h5 class="card-title">Assertion Results</h5>
+
+        <hr>
+
+        <div class="row g-3 mb-4">
+
+            <div class="col-md-4">
+                <div class="border rounded p-3">
+                    <p class="text-muted mb-1">Total Assertions</p>
+                    <h4 class="mb-0">{{ run.total_assertions }}</h4>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="border rounded p-3">
+                    <p class="text-muted mb-1">Passed</p>
+                    <h4 class="text-success mb-0">
+                        {{ run.passed_assertions }}
+                    </h4>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="border rounded p-3">
+                    <p class="text-muted mb-1">Failed</p>
+                    <h4 class="text-danger mb-0">
+                        {{ run.failed_assertions }}
+                    </h4>
+                </div>
+            </div>
+
+        </div>
+
+        {% if run.total_assertions > 0 %}
+
+            {% if run.assertions_passed %}
+                <div class="alert alert-success">
+                    All assertions passed.
+                </div>
+            {% else %}
+                <div class="alert alert-danger">
+                    One or more assertions failed.
+                </div>
+            {% endif %}
+
+            {% for result in run.assertion_results.all %}
+
+                <div class="border rounded p-3 mb-3">
+
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+
+                        <strong>
+                            {% if result.assertion %}
+                                {{ result.assertion.get_assertion_type_display }}
+                            {% else %}
+                                {{ result.assertion_snapshot.assertion_type }}
+                            {% endif %}
+                        </strong>
+
+                        {% if result.passed %}
+                            <span class="badge bg-success">PASS</span>
+                        {% else %}
+                            <span class="badge bg-danger">FAIL</span>
+                        {% endif %}
+
+                    </div>
+
+                    <p>
+                        <strong>Expected:</strong>
+                    </p>
+
+                    <pre class="bg-light p-2 rounded text-break">{{ result.expected_value|pprint }}</pre>
+
+                    <p>
+                        <strong>Actual:</strong>
+                    </p>
+
+                    <pre class="bg-light p-2 rounded text-break">{{ result.actual_value|pprint }}</pre>
+
+                    <p class="mb-0">
+                        <strong>Message:</strong>
+                        {{ result.message }}
+                    </p>
+
+                </div>
+
+            {% endfor %}
+
+        {% else %}
+
+            <p class="text-muted mb-0">
+                No assertions were executed for this request.
+            </p>
+
+        {% endif %}
+
+    </div>
+</div>
+
 <div class="card mb-4">
     <div class="card-body">
 

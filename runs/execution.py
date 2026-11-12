@@ -3,18 +3,58 @@ import time
 import httpx
 
 from api_requests.services import execute_request
+from test_cases.services import evaluate_assertion
+
 from .models import Run
 from .services import (
     save_run,
+    save_assertion_result,
     redact_sensitive_values,
     redact_url,
 )
 
 
+def evaluate_and_save_assertions(run, api_request, response, response_time_ms):
+    """
+    Evaluate all assertions belonging to the API request's test cases
+    and save their individual results.
+    """
+
+    test_cases = api_request.test_cases.prefetch_related(
+        "assertions"
+    ).all()
+
+    for test_case in test_cases:
+        for assertion in test_case.assertions.all():
+
+            try:
+                evaluation = evaluate_assertion(
+                    assertion=assertion,
+                    response=response,
+                    response_time_ms=response_time_ms,
+                )
+
+            except ValueError as error:
+                evaluation = {
+                    "passed": False,
+                    "expected_value": assertion.expected_value,
+                    "actual_value": None,
+                    "message": f"Assertion could not be evaluated: {error}",
+                }
+
+            save_assertion_result(
+                run=run,
+                assertion=assertion,
+                evaluation=evaluation,
+            )
+
+    return run
+
+
 def execute_and_save(api_request, client=None):
     """
-    Execute an API request, measure its duration,
-    and save the result, including network and validation failures.
+    Execute an API request, save its Run, evaluate associated assertions,
+    and preserve network and validation failures.
     """
 
     start_time = time.perf_counter()
@@ -22,7 +62,7 @@ def execute_and_save(api_request, client=None):
     try:
         response = execute_request(
             api_request,
-            client=client
+            client=client,
         )
 
     except httpx.RequestError as error:
@@ -35,10 +75,17 @@ def execute_and_save(api_request, client=None):
         end_time = time.perf_counter()
         response_time_ms = (end_time - start_time) * 1000
 
-        return save_run(
+        run = save_run(
             api_request=api_request,
             response=response,
-            response_time_ms=response_time_ms
+            response_time_ms=response_time_ms,
+        )
+
+        return evaluate_and_save_assertions(
+            run=run,
+            api_request=api_request,
+            response=response,
+            response_time_ms=response_time_ms,
         )
 
     end_time = time.perf_counter()

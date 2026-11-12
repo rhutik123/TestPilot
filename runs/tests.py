@@ -6,11 +6,12 @@ from django.test import TestCase
 from django.urls import reverse
 from workspaces.models import Workspace
 from api_requests.models import APIRequest
-from .models import Run
+from .models import Run, AssertionResult
 from .services import save_run
 from .execution import execute_and_save
 import socket
 from api_requests.services import execute_request
+from test_cases.models import Assertion, TestCase as APITestCase
 
 class SaveRunTests(TestCase):
 
@@ -773,3 +774,372 @@ class SaveRunTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertNotContains(response, "Response truncated!")
+
+
+
+class AssertionResultRelationshipTests(TestCase):
+
+    def setUp(self):
+        self.run = Run.objects.create(
+            request_snapshot={"method": "GET"},
+        )
+
+        self.assertion = Assertion.objects.create(
+            assertion_type="status_equals",
+            expected_value=200,
+        )
+
+        self.result = AssertionResult.objects.create(
+            run=self.run,
+            assertion=self.assertion,
+            assertion_snapshot={
+                "assertion_type": "status_equals",
+                "expected_value": 200,
+            },
+            passed=True,
+            expected_value=200,
+            actual_value=200,
+            message="Expected status 200, received 200.",
+        )
+
+    def test_run_can_have_multiple_assertion_results(self):
+        AssertionResult.objects.create(
+            run=self.run,
+            assertion=self.assertion,
+            assertion_snapshot={
+                "assertion_type": "status_equals",
+            },
+            passed=False,
+            expected_value=200,
+            actual_value=404,
+            message="Expected status 200, received 404.",
+        )
+
+        self.assertEqual(
+            self.run.assertion_results.count(),
+            2,
+        )
+
+    def test_deleting_run_deletes_assertion_results(self):
+        result_id = self.result.id
+
+        self.run.delete()
+
+        self.assertFalse(
+            AssertionResult.objects.filter(id=result_id).exists()
+        )
+
+    def test_deleting_assertion_preserves_result(self):
+        result_id = self.result.id
+
+        self.assertion.delete()
+
+        self.result.refresh_from_db()
+
+        self.assertIsNone(self.result.assertion)
+        self.assertTrue(
+            AssertionResult.objects.filter(id=result_id).exists()
+        )
+
+        self.assertEqual(
+            self.result.assertion_snapshot["assertion_type"],
+            "status_equals",
+        )
+
+
+
+    def test_total_assertions_count(self):
+        self.assertEqual(self.run.total_assertions, 1)
+
+    def test_passed_assertions_count(self):
+        self.assertEqual(self.run.passed_assertions, 1)
+
+    def test_failed_assertions_count(self):
+        AssertionResult.objects.create(
+            run=self.run,
+            assertion=self.assertion,
+            assertion_snapshot={
+                "assertion_type": "status_equals",
+            },
+            passed=False,
+            expected_value=200,
+            actual_value=404,
+            message="Expected status 200, received 404.",
+        )
+
+        self.assertEqual(self.run.failed_assertions, 1)
+
+    def test_assertions_passed_returns_false_when_one_fails(self):
+        AssertionResult.objects.create(
+            run=self.run,
+            assertion=self.assertion,
+            assertion_snapshot={
+                "assertion_type": "status_equals",
+            },
+            passed=False,
+            expected_value=200,
+            actual_value=404,
+            message="Expected status 200, received 404.",
+        )
+
+        self.assertFalse(self.run.assertions_passed)
+
+    def test_assertions_passed_returns_false_when_no_results_exist(self):
+        empty_run = Run.objects.create(
+            request_snapshot={"method": "GET"},
+        )
+
+        self.assertFalse(empty_run.assertions_passed)
+
+
+
+class AssertionExecutionIntegrationTests(TestCase):
+
+    def setUp(self):
+        user = get_user_model().objects.create_user(
+            username="integrationuser",
+            password="testpassword123",
+        )
+
+        self.workspace = Workspace.objects.create(
+            owner=user,
+            name="Integration Workspace",
+        )
+
+        self.api_request = APIRequest.objects.create(
+            workspace=self.workspace,
+            name="Get Product",
+            method="GET",
+            url="https://example.com/api/products/1/",
+        )
+
+    def create_test_case(self, name):
+        return APITestCase.objects.create(
+            api_request=self.api_request,
+            name=name,
+        )
+
+    def execute_with_mock_response(self, response_data, status_code=200):
+        def mock_handler(request):
+            return httpx.Response(
+                status_code,
+                json=response_data,
+            )
+
+        transport = httpx.MockTransport(mock_handler)
+
+        with httpx.Client(transport=transport) as client:
+            return execute_and_save(
+                self.api_request,
+                client=client,
+            )
+
+    @patch("api_requests.services.socket.getaddrinfo")
+    def test_execution_saves_passed_and_failed_assertion_results(
+        self, mock_dns
+    ):
+        mock_dns.return_value = [
+            (
+                socket.AF_INET,
+                socket.SOCK_STREAM,
+                6,
+                "",
+                ("93.184.216.34", 443),
+            )
+        ]
+
+        test_case = self.create_test_case(
+            "Verify Product Response"
+        )
+
+        Assertion.objects.create(
+            test_case=test_case,
+            assertion_type="status_equals",
+            expected_value=200,
+        )
+
+        Assertion.objects.create(
+            test_case=test_case,
+            assertion_type="contains_text",
+            expected_value="Missing Product",
+        )
+
+        run = self.execute_with_mock_response(
+            {"message": "Execution successful"}
+        )
+
+        self.assertEqual(run.total_assertions, 2)
+        self.assertEqual(run.passed_assertions, 1)
+        self.assertEqual(run.failed_assertions, 1)
+        self.assertFalse(run.assertions_passed)
+
+        results = run.assertion_results.order_by("created_at")
+
+        self.assertTrue(results[0].passed)
+        self.assertEqual(results[0].expected_value, 200)
+        self.assertEqual(results[0].actual_value, 200)
+
+        self.assertFalse(results[1].passed)
+        self.assertEqual(
+            results[1].expected_value,
+            "Missing Product",
+        )
+
+    @patch("api_requests.services.socket.getaddrinfo")
+    def test_multiple_test_cases_are_evaluated(
+        self, mock_dns
+    ):
+        mock_dns.return_value = [
+            (
+                socket.AF_INET,
+                socket.SOCK_STREAM,
+                6,
+                "",
+                ("93.184.216.34", 443),
+            )
+        ]
+
+        first_test_case = self.create_test_case(
+            "Verify Status"
+        )
+
+        second_test_case = self.create_test_case(
+            "Verify Response Content"
+        )
+
+        Assertion.objects.create(
+            test_case=first_test_case,
+            assertion_type="status_equals",
+            expected_value=200,
+        )
+
+        Assertion.objects.create(
+            test_case=second_test_case,
+            assertion_type="contains_text",
+            expected_value="Execution successful",
+        )
+
+        run = self.execute_with_mock_response(
+            {"message": "Execution successful"}
+        )
+
+        self.assertEqual(run.total_assertions, 2)
+        self.assertEqual(run.passed_assertions, 2)
+        self.assertEqual(run.failed_assertions, 0)
+        self.assertTrue(run.assertions_passed)
+
+    @patch("api_requests.services.socket.getaddrinfo")
+    def test_execution_without_test_cases_creates_run(
+        self, mock_dns
+    ):
+        mock_dns.return_value = [
+            (
+                socket.AF_INET,
+                socket.SOCK_STREAM,
+                6,
+                "",
+                ("93.184.216.34", 443),
+            )
+        ]
+
+        run = self.execute_with_mock_response(
+            {"message": "Execution successful"}
+        )
+
+        self.assertIsNotNone(run.pk)
+        self.assertEqual(run.status_code, 200)
+        self.assertEqual(run.total_assertions, 0)
+        self.assertEqual(run.passed_assertions, 0)
+        self.assertEqual(run.failed_assertions, 0)
+        self.assertFalse(run.assertions_passed)
+
+
+    @patch("api_requests.services.socket.getaddrinfo")
+    def test_sensitive_header_values_are_redacted_in_assertion_results(
+        self, mock_dns
+    ):
+        mock_dns.return_value = [
+            (
+                socket.AF_INET,
+                socket.SOCK_STREAM,
+                6,
+                "",
+                ("93.184.216.34", 443),
+            )
+        ]
+
+        test_case = self.create_test_case(
+            "Verify Authorization Header"
+        )
+
+        Assertion.objects.create(
+            test_case=test_case,
+            assertion_type="header_equals",
+            expected_value="secret-token",
+            configuration={"header": "Authorization"},
+        )
+
+        def mock_handler(request):
+            return httpx.Response(
+                200,
+                headers={"Authorization": "secret-token"},
+            )
+
+        transport = httpx.MockTransport(mock_handler)
+
+        with httpx.Client(transport=transport) as client:
+            run = execute_and_save(
+                self.api_request,
+                client=client,
+            )
+
+        result = run.assertion_results.get()
+
+        self.assertTrue(result.passed)
+        self.assertEqual(result.expected_value, "[REDACTED]")
+        self.assertEqual(result.actual_value, "[REDACTED]")
+        self.assertEqual(
+            result.assertion_snapshot["expected_value"],
+            "[REDACTED]",
+        )
+        self.assertNotIn("secret-token", result.message)
+
+    @patch("api_requests.services.socket.getaddrinfo")
+    def test_sensitive_json_values_are_redacted_in_assertion_results(
+        self, mock_dns
+    ):
+        mock_dns.return_value = [
+            (
+                socket.AF_INET,
+                socket.SOCK_STREAM,
+                6,
+                "",
+                ("93.184.216.34", 443),
+            )
+        ]
+
+        test_case = self.create_test_case(
+            "Verify Password Field"
+        )
+
+        Assertion.objects.create(
+            test_case=test_case,
+            assertion_type="json_path_equals",
+            expected_value="secret123",
+            configuration={"json_path": "password"},
+        )
+
+        run = self.execute_with_mock_response(
+            {"password": "secret123"}
+        )
+
+        result = run.assertion_results.get()
+
+        self.assertTrue(result.passed)
+        self.assertEqual(result.expected_value, "[REDACTED]")
+        self.assertEqual(result.actual_value, "[REDACTED]")
+        self.assertEqual(
+            result.assertion_snapshot["expected_value"],
+            "[REDACTED]",
+        )
+        self.assertNotIn("secret123", result.message)

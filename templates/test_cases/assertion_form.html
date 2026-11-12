@@ -1,0 +1,86 @@
+
+{% extends "base.html" %}
+
+{% block title %}Add Assertion | TestPilot{% endblock %}
+
+{% block content %}
+
+<div class="container mt-4">
+
+    <div class="mb-4">
+        <a href="{% url 'test-case-detail' workspace.id api_request.id test_case.id %}"
+           class="text-decoration-none">
+            &larr; Back to Test Case
+        </a>
+    </div>
+
+    <h2>
+        {% if assertion %}
+            Edit Assertion
+        {% else %}
+            Add Assertion
+        {% endif %}
+    </h2>
+
+    <p class="text-muted">
+        Test Case: {{ test_case.name }}
+    </p>
+
+    <div class="card shadow-sm mt-4">
+        <div class="card-body">
+
+            <form method="POST">
+                {% csrf_token %}
+
+                {% for field in form %}
+                    <div class="mb-3">
+
+                        <label for="{{ field.id_for_label }}"
+                               class="form-label">
+                            {{ field.label }}
+                        </label>
+
+                        {{ field }}
+
+                        {% if field.help_text %}
+                            <div class="form-text">
+                                {{ field.help_text }}
+                            </div>
+                        {% endif %}
+
+                        {% for error in field.errors %}
+                            <div class="text-danger small">
+                                {{ error }}
+                            </div>
+                        {% endfor %}
+
+                    </div>
+                {% endfor %}
+
+                {% for error in form.non_field_errors %}
+                    <div class="alert alert-danger">
+                        {{ error }}
+                    </div>
+                {% endfor %}
+
+                <button type="submit" class="btn btn-primary">
+                    {% if assertion %}
+                        Update Assertion
+                    {% else %}
+                        Save Assertion
+                    {% endif %}
+                </button>
+
+                <a href="{% url 'test-case-detail' workspace.id api_request.id test_case.id %}"
+                   class="btn btn-outline-secondary">
+                    Cancel
+                </a>
+
+            </form>
+
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}

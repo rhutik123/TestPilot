@@ -1,0 +1,74 @@
+
+{% extends "base.html" %}
+
+{% block title %}Test Cases | TestPilot{% endblock %}
+
+{% block content %}
+
+<div class="container mt-4">
+
+    <div class="mb-4">
+        <a href="{% url 'api-request-list' workspace.id %}"
+           class="text-decoration-none">
+            &larr; Back to API Requests
+        </a>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2>{{ api_request.name }} - Test Cases</h2>
+            <p class="text-muted mb-0">
+                Manage test cases for this API request.
+            </p>
+        </div>
+
+        <a href="{% url 'test-case-create' workspace.id api_request.id %}"
+        class="btn btn-primary">
+            Create Test Case
+        </a>
+    </div>
+
+    {% if test_cases %}
+        <div class="row">
+
+            {% for test_case in test_cases %}
+                <div class="col-md-6 mb-3">
+
+                    <div class="card shadow-sm">
+                        <div class="card-body">
+
+                            <h5 class="card-title">
+                                {{ test_case.name }}
+                            </h5>
+
+                            <p class="text-muted">
+                                {{ test_case.description|default:"No description provided." }}
+                            </p>
+
+                            <span class="badge bg-secondary">
+                                {{ test_case.assertions.count }} Assertions
+                            </span>
+
+                            <div class="mt-3">
+                                <a href="{% url 'test-case-detail' workspace.id api_request.id test_case.id %}"
+                                class="btn btn-outline-primary btn-sm">
+                                    Manage Assertions
+                                </a>
+                            </div>
+
+                        </div>
+                    </div>
+
+                </div>
+            {% endfor %}
+
+        </div>
+    {% else %}
+        <div class="alert alert-info">
+            No test cases created for this request yet.
+        </div>
+    {% endif %}
+
+</div>
+
+{% endblock %}
