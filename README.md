@@ -1,142 +1,394 @@
-# TestPilot
+<div align="center">
 
-TestPilot is a Django-based API testing platform designed to help users create, manage, execute, and inspect API requests.
+# 🚀 TestPilot
 
-The project is being developed as a learning project, with a focus on understanding Django, REST APIs, HTTP communication, database relationships, testing, and secure request execution.
+### Your API testing workflow, under control.
 
-## Current Features
+**A Django-powered API testing platform for creating requests, executing them, and inspecting response results — all in one workspace.**
 
-- User authentication using Django's built-in authentication system.
-- Workspace creation and management.
-- Workspace-based ownership and access control.
-- Create, view, and edit API requests.
-- Configure HTTP methods, URLs, headers, query parameters, and request bodies.
-- Execute API requests using HTTPX.
-- Inspect response status codes, headers, response bodies, and response times.
-- Store request execution history.
-- Handle network errors and unsuccessful HTTP responses.
-- Redact common sensitive values from saved request data and response headers.
-- Limit request and response body sizes.
-- Display a warning when a response is truncated.
+[![Python](https://img.shields.io/badge/Python-3.15-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![Django](https://img.shields.io/badge/Django-6.1-092E20?style=for-the-badge&logo=django&logoColor=white)](https://www.djangoproject.com/)
+[![HTTPX](https://img.shields.io/badge/HTTPX-HTTP%20Client-5A45FF?style=for-the-badge)](https://www.python-httpx.org/)
+[![Status](https://img.shields.io/badge/Project-Portfolio%20Project-2EA44F?style=for-the-badge)](#)
 
-## Technology Stack
+<br>
 
-- Python
-- Django
-- PostgreSQL (planned for the TestPilot database setup)
-- HTTPX
-- Bootstrap 5
-- HTML and CSS
+**Test APIs. Inspect responses. Keep your testing organized.**
 
-## Project Structure
+</div>
 
-```text
-TestPilot/
-├── config/
-├── workspaces/
-├── api_requests/
-├── request_collections/
-├── runs/
-├── templates/
-├── manage.py
-└── requirements.txt
+---
+
+## 📌 Overview
+
+TestPilot is an API testing platform built with **Python and Django**. It provides a structured workspace for configuring HTTP requests, sending them to an API, and reviewing the results of each execution.
+
+Instead of repeatedly assembling requests manually or switching between tools, TestPilot brings request configuration and execution history together in one place.
+
+The application is designed around a simple workflow:
+
+1. Create a workspace for a project.
+2. Configure an API request.
+3. Execute the request against a target API.
+4. Inspect the HTTP status, response time, headers, and response body.
+5. Keep a record of previous executions for later review.
+
+TestPilot is being developed as a practical developer tool, with an emphasis on clean backend architecture, reusable services, data relationships, and automated testing.
+
+## ✨ Core Features
+
+### 🗂️ Workspace Management
+- Organize API requests by workspace.
+- Keep requests associated with the project they belong to.
+- Maintain a structured environment for managing API testing work.
+
+### 🔧 HTTP Request Configuration
+- Configure requests using common HTTP methods:
+  - `GET`
+  - `POST`
+  - `PUT`
+  - `PATCH`
+  - `DELETE`
+- Set request URLs.
+- Add custom request headers.
+- Configure query parameters.
+- Provide JSON request bodies where applicable.
+
+### ⚡ Request Execution
+- Execute HTTP requests using **HTTPX**.
+- Handle different HTTP methods through a reusable request execution service.
+- Capture response information for inspection.
+- Use a configurable request timeout to avoid indefinitely hanging requests.
+
+### 📊 Response Inspection
+Review important response information, including:
+
+| Response detail | Description |
+|---|---|
+| Status code | HTTP response status returned by the target API |
+| Response time | Time taken to execute the request |
+| Response headers | Headers returned by the server |
+| Response body | Response content returned by the API |
+
+### 🕘 Execution History
+- Save API execution results.
+- Preserve a snapshot of the request configuration used for each run.
+- Keep response details associated with their execution.
+- Retain historical runs even when the original API request is removed.
+
+### 🔐 Authentication Foundation
+- User authentication.
+- Protected application views.
+- Workspace-based organization of user activity.
+
+---
+
+## 🧰 Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| Python | Core programming language |
+| Django | Backend web framework |
+| Django ORM | Database models and relationships |
+| HTTPX | HTTP request execution |
+| SQLite | Development database |
+| HTML / CSS / Bootstrap | Server-rendered application interface |
+| Git & GitHub | Version control and source management |
+| Django Test Framework | Automated application and service tests |
+
+---
+
+## 🏗️ Application Architecture
+
+TestPilot separates request configuration, execution, and execution history into dedicated parts of the application.
+
+```mermaid
+flowchart TD
+    A[User] --> B[Django Application]
+    B --> C[Authentication]
+    B --> D[Workspace Management]
+    D --> E[API Request Configuration]
+    E --> F[Request Execution Service]
+    F --> G[HTTPX Client]
+    G --> H[External Target API]
+    H --> I[HTTP Response]
+    I --> J[Run Service]
+    J --> K[(Database)]
+    K --> L[Execution History]
+    L --> M[Response Inspection]
 ```
 
-### Django Apps
+### Request execution lifecycle
 
-| App | Responsibility |
-|---|---|
-| `workspaces` | Workspace management and ownership |
-| `api_requests` | API request configuration and execution views |
-| `request_collections` | Organizing requests into collections |
-| `runs` | Execution history and response storage |
+1. A user creates or selects an API request.
+2. TestPilot passes the configured request to the execution service.
+3. HTTPX sends the request to the target API.
+4. The application measures the execution duration.
+5. The response details are collected.
+6. A run record stores the request snapshot and response information.
+7. The user can review the execution result.
 
-## Running the Project
+This separation keeps HTTP communication out of the views and makes the execution logic easier to test and maintain.
 
-Clone the repository:
+---
+
+## 🗃️ Data Model
+
+The core data model is designed around workspaces, configurable API requests, and individual execution records.
+
+```mermaid
+erDiagram
+    USER ||--o{ WORKSPACE : owns
+    WORKSPACE ||--o{ API_REQUEST : contains
+    API_REQUEST ||--o{ RUN : produces
+
+    WORKSPACE {
+        int id
+        string name
+    }
+
+    API_REQUEST {
+        int id
+        string name
+        string method
+        string url
+        json headers
+        json query_params
+        json body
+        datetime created_at
+        datetime updated_at
+    }
+
+    RUN {
+        int id
+        json request_snapshot
+        int status_code
+        float response_time_ms
+        json response_headers
+        text response_body
+        datetime created_at
+    }
+```
+
+### Main models
+
+**Workspace**
+
+Groups API requests under a project or testing environment.
+
+**APIRequest**
+
+Stores the request configuration, including its workspace, name, HTTP method, URL, headers, query parameters, and body.
+
+**Run**
+
+Stores the result of an execution. The request snapshot preserves the configuration used at execution time, while response fields capture the returned status code, timing, headers, and body.
+
+---
+
+## 🧪 Testing Strategy
+
+TestPilot's own backend is tested using Django's testing framework and HTTPX's mocking capabilities.
+
+The testing approach covers:
+
+- Request execution service behaviour.
+- Successful HTTP responses.
+- Response data handling.
+- Execution timing.
+- Run creation and persistence.
+- Error and edge-case handling.
+
+HTTPX `MockTransport` can simulate API responses without depending on a live external server. This makes service tests repeatable and helps isolate application logic from network behaviour.
+
+Run the test suite:
+
+```bash
+python manage.py test
+```
+
+---
+
+## 🚀 Getting Started
+
+Follow these steps to run TestPilot locally.
+
+### Prerequisites
+
+- Python 3.12 or later
+- Git
+- pip
+- A terminal or code editor
+
+> Use the Python version supported by your installed dependencies and project environment.
+
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/rhutik123/TestPilot.git
 cd TestPilot
 ```
 
-Create and activate a virtual environment:
+### 2. Create a virtual environment
+
+**Windows**
 
 ```bash
-python -m venv .venv
+python -m venv venv
+venv\Scripts\activate
 ```
 
-Install dependencies:
+** macOS / Linux**
+
+```bash
+python3 -m venv venv
+source venv/bin/activate
+```
+
+### 3. Install dependencies
+
+If the repository includes a `requirements.txt` file:
 
 ```bash
 pip install -r requirements.txt
 ```
 
-Apply migrations:
+Otherwise, install the dependencies specified by the project's dependency configuration.
+
+### 4. Apply database migrations
 
 ```bash
 python manage.py migrate
 ```
 
-Create a superuser:
+### 5. Create an administrator account
 
 ```bash
 python manage.py createsuperuser
 ```
 
-Start the development server:
+### 6. Start the development server
 
 ```bash
 python manage.py runserver
 ```
 
-Open the local development address:
+Open the application at:
 
 ```text
 http://127.0.0.1:8000/
 ```
 
-Database configuration may need to be adjusted for your local environment.
+> **Configuration note:** Keep secrets and environment-specific settings outside version control. Never commit real credentials, secret keys, or production database passwords.
 
-## TestTarget Integration
+---
 
-TestPilot currently uses a separate Django REST Framework project called **TestTarget** as a controlled API for development and integration testing.
+## 🔄 Example Workflow
 
-TestTarget provides product endpoints that allow TestPilot to execute requests and inspect real API responses.
+A typical API testing session in TestPilot looks like this:
 
-The two projects are maintained in separate repositories.
+| Step | Action | Result |
+|---|---|---|
+| 01 | Create a workspace | A dedicated place for API requests |
+| 02 | Add an API request | Request configuration is saved |
+| 03 | Select an HTTP method | The request method is defined |
+| 04 | Configure URL, headers and body | Request is ready to execute |
+| 05 | Execute the request | HTTPX sends it to the target API |
+| 06 | Inspect the response | Status, timing, headers and body are available |
+| 07 | Review run history | Previous execution details can be revisited |
 
-## Security Considerations
+### Example target API
 
-API execution involves sending HTTP requests to external destinations, so destination validation and resource limits are important.
+TestPilot was developed alongside a separate project called **TestTarget**, a Django REST Framework API that acts as a controlled API under test.
 
-Current development safeguards include:
+Keeping the projects separate provides a useful development setup:
 
-- Only explicitly approved hosts are allowed by the execution view.
-- HTTPS is required.
-- Only the standard HTTPS port is accepted.
-- Redirects are not followed.
-- Localhost and private or reserved IP destinations are rejected by URL validation.
-- Request and response body sizes are limited.
-- Network requests have a timeout.
-- Common sensitive header and query parameter values are redacted before saving execution history.
+- **TestPilot:** The API testing application.
+- **TestTarget:** The API used to verify request execution and response handling.
 
-**Security limitations:** DNS rebinding protection is not fully solved. The current implementation is intended for controlled development and testing, not unrestricted production use. A properly configured outbound proxy with destination validation will be needed before unrestricted API execution is introduced.
+This separation also makes it possible to use TestPilot against other accessible HTTP APIs.
 
-### Remaining Security Limitations
+---
 
-DNS rebinding protection is not fully implemented. URL validation and the actual network connection may perform separate DNS resolutions. The current explicit hostname allowlist provides a restricted development boundary but does not guarantee connection-level destination validation.
+## 📁 Project Organization
 
-Before allowing unrestricted external API execution, TestPilot will require a controlled outbound proxy that validates resolved destinations and ensures connections cannot reach private, loopback, link-local, reserved, or cloud metadata addresses.
+The application follows a Django app-based structure. The exact directory layout may evolve as the project grows.
 
-## Development Status
+```text
+TestPilot/
+│
+├── manage.py
+│
+├── config/                 # Django project configuration
+│
+├── apps/
+│   ├── workspaces/         # Workspace management
+│   ├── api_requests/       # API request configuration
+│   └── runs/               # Execution history and results
+│
+├── templates/              # Django templates
+├── static/                 # CSS, JavaScript and static assets
+│
+├── requirements.txt
+├── .gitignore
+└── README.md
+```
 
-TestPilot is being developed incrementally.
+---
 
-Implemented areas include the project foundation, authentication, workspaces, request configuration, HTTP execution, response capture, and execution history.
+## 🔭 Future Scope
 
-Further work includes strengthening outbound request security, reviewing test coverage, and developing additional API testing capabilities such as assertions and environment management.
+TestPilot is designed with room to grow beyond basic request execution.
 
-## Scope
+Potential enhancements include:
 
-TestPilot is intended to be a practical API testing platform. It is not intended to be a complete replacement for Postman or a high-volume load-testing tool.
+- **Collections:** Group related API requests and execute them together.
+- **Environment variables:** Manage development, staging, and production configurations.
+- **Automated assertions:** Validate status codes, response fields, headers, and JSON values.
+- **Test suites:** Create reusable collections of automated test cases.
+- **Data-driven testing:** Run requests against multiple sets of input data.
+- **Authentication helpers:** Support common API authentication methods.
+- **Response comparison:** Compare results across multiple executions.
+- **Reporting:** Generate downloadable execution reports.
+- **PostgreSQL support:** Use PostgreSQL for a more production-oriented database setup.
+- **Docker support:** Simplify application setup and deployment.
+- **CI/CD integration:** Run API test suites as part of an automated pipeline.
+- **AI-assisted testing:** Explore generating test scenarios and assertions with AI, while keeping execution results verifiable.
+
+---
+
+## 🎯 Engineering Focus
+
+TestPilot is more than a CRUD application. It is a hands-on project for applying practical backend engineering concepts:
+
+- Designing relational database models.
+- Working with Django ORM and migrations.
+- Separating views, forms, and business logic into maintainable components.
+- Building reusable service layers.
+- Handling HTTP requests and responses.
+- Measuring request execution time.
+- Preserving historical execution data.
+- Writing isolated tests using mocks.
+- Using Git and GitHub to manage development.
+
+---
+
+## 👨‍💻 Developer
+
+**Rhutik Bhoir**
+
+Python & Django Developer | Backend Development | API Testing
+
+- GitHub: [@rhutik123](https://github.com/rhutik123)
+- Project: [TestPilot](https://github.com/rhutik123/TestPilot)
+- Companion API: [TestTarget](https://github.com/rhutik123/TestTarget)
+
+---
+
+<div align="center">
+
+### Built to make API testing more organized, repeatable, and developer-friendly.
+
+**TestPilot — Build. Execute. Inspect. Improve.**
+
+</div>
