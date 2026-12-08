@@ -1,0 +1,55 @@
+
+{% extends "base.html" %}
+
+{% block title %}My Workspaces | TestPilot{% endblock %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>My Workspaces</h2>
+
+    <a href="{% url 'workspace-create' %}" class="btn btn-primary">
+    Create Workspace
+    </a>
+</div>
+
+<div class="row">
+
+    {% for workspace in workspaces %}
+
+        <div class="col-md-6 col-lg-4 mb-3">
+            <div class="card h-100">
+                <div class="card-body">
+
+                    <h5 class="card-title">
+                        {{ workspace.name }}
+                    </h5>
+
+                    <p class="card-text">
+                        {{ workspace.description|default:"No description provided." }}
+                    </p>
+
+                    <a
+                        href="{% url 'workspace-detail' workspace.pk %}"
+                        class="btn btn-outline-primary"
+                    >
+                        Open Workspace
+                    </a>
+
+                </div>
+            </div>
+        </div>
+
+    {% empty %}
+
+        <div class="col-12">
+            <div class="alert alert-info">
+                You don't have any workspaces yet.
+            </div>
+        </div>
+
+    {% endfor %}
+
+</div>
+
+{% endblock %}

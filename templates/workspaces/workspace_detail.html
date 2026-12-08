@@ -1,0 +1,46 @@
+
+{% extends "base.html" %}
+
+{% block title %}{{ workspace.name }} | TestPilot{% endblock %}
+
+{% block content %}
+
+<div class="mb-4">
+    <a href="{% url 'workspace-list' %}" class="text-decoration-none">
+        &larr; Back to Workspaces
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+
+        <h2>{{ workspace.name }}</h2>
+
+        <p class="text-muted">
+            {{ workspace.description|default:"No description provided." }}
+        </p>
+
+        <hr>
+
+        <p>
+            <strong>Created:</strong> {{ workspace.created_at }}
+        </p>
+
+        <p>
+            <strong>Last updated:</strong> {{ workspace.updated_at }}
+        </p>
+
+        <a href="{% url 'api-request-list' workspace.id %}"
+           class="btn btn-primary mt-3">
+            View API Requests
+        </a>
+
+        <a href="{% url 'collection-list' workspace.id %}"
+            class="btn btn-outline-primary">
+                Manage Collections
+        </a>
+
+    </div>
+</div>
+
+{% endblock %}

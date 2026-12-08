@@ -1,0 +1,70 @@
+
+{% extends "base.html" %}
+
+{% block title %}Create Test Case | TestPilot{% endblock %}
+
+{% block content %}
+
+<div class="container mt-4">
+
+    <div class="mb-4">
+        <a href="{% url 'test-case-list' workspace.id api_request.id %}"
+           class="text-decoration-none">
+            &larr; Back to Test Cases
+        </a>
+    </div>
+
+    <h2>Create Test Case</h2>
+
+    <p class="text-muted">
+        API Request: {{ api_request.name }}
+    </p>
+
+    <div class="card shadow-sm mt-4">
+        <div class="card-body">
+
+            <form method="POST">
+                {% csrf_token %}
+
+                {% for field in form %}
+                    <div class="mb-3">
+
+                        <label for="{{ field.id_for_label }}"
+                               class="form-label">
+                            {{ field.label }}
+                        </label>
+
+                        {{ field }}
+
+                        {% if field.help_text %}
+                            <div class="form-text">
+                                {{ field.help_text }}
+                            </div>
+                        {% endif %}
+
+                        {% for error in field.errors %}
+                            <div class="text-danger small">
+                                {{ error }}
+                            </div>
+                        {% endfor %}
+
+                    </div>
+                {% endfor %}
+
+                <button type="submit" class="btn btn-primary">
+                    Create Test Case
+                </button>
+
+                <a href="{% url 'test-case-list' workspace.id api_request.id %}"
+                   class="btn btn-outline-secondary">
+                    Cancel
+                </a>
+
+            </form>
+
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}
