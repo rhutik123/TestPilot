@@ -50,6 +50,7 @@ class CollectionRequest(models.Model):
     )
 
     position = models.PositiveIntegerField(default=0)
+    extraction_rules = models.JSONField(default=dict, blank=True)
 
     class Meta:
         ordering = ["position", "id"]
