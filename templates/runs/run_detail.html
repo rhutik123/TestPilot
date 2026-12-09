@@ -5,7 +5,12 @@
 
 {% block content %}
 
-<div class="mb-4">
+<div class="mb-4 d-flex gap-3">
+    {% if run.api_request %}
+        <a href="/workspaces/{{ run.api_request.workspace_id }}/requests/" class="text-decoration-none">
+            &larr; Back to API Requests
+        </a>
+    {% endif %}
     <a href="{% url 'run-history' %}" class="text-decoration-none">
         &larr; Back to Execution History
     </a>

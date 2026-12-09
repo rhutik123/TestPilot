@@ -126,6 +126,9 @@ def execute_request(api_request, client=None):
         )
         should_close_client = True
 
+    headers = dict(api_request.headers or {})
+    headers.setdefault("Accept-Encoding", "gzip, deflate")
+
     try:
         # Build the request with a fixed timeout.
         request = active_client.build_request(
@@ -172,11 +175,16 @@ def execute_request(api_request, client=None):
         finally:
             response.close()
 
+        # Strip content-encoding because response_chunks are already decompressed.
+        clean_headers = httpx.Headers(
+            [(k, v) for k, v in response.headers.multi_items() if k.lower() != "content-encoding"]
+        )
+
         # Return a normal, already-loaded HTTPX response containing
         # only the bytes we decided to keep.
         return httpx.Response(
             status_code=response.status_code,
-            headers=response.headers,
+            headers=clean_headers,
             content=b"".join(response_chunks),
             request=request,
             extensions={
