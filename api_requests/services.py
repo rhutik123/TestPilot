@@ -35,7 +35,9 @@ def validate_url(url):
 
     hostname = hostname.rstrip(".").lower()
 
-    if hostname == "localhost" or hostname.endswith(".localhost"):
+    is_local_dev = settings.DEBUG and hostname in {"127.0.0.1", "localhost"}
+
+    if not is_local_dev and (hostname == "localhost" or hostname.endswith(".localhost")):
         raise ValueError("Requests to localhost are not allowed.")
 
     if parsed_url.username or parsed_url.password:
