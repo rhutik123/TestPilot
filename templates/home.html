@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Home | TestPilot{% endblock %}
+
+{% block content %}
+<div class="p-4 mb-4 bg-light rounded-3 border">
+    <div class="container-fluid py-2">
+        <h1 class="display-6 fw-bold">TestPilot</h1>
+        <p class="col-md-8 fs-5 text-muted">
+            Build, organize, and execute API requests, assertions, collections, and scheduled runs.
+        </p>
+        {% if user.is_authenticated %}
+            <a class="btn btn-primary me-2" href="/workspaces/">Go to Workspaces</a>
+            <a class="btn btn-outline-secondary me-2" href="{% url 'run-history' %}">Execution History</a>
+            <a class="btn btn-outline-secondary" href="{% url 'run-analytics' %}">Analytics</a>
+        {% else %}
+            <a class="btn btn-primary" href="{% url 'login' %}">Login to Get Started</a>
+        {% endif %}
+    </div>
+</div>
+
+{% if user.is_authenticated %}
+<div class="row g-3">
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title">Workspaces</h5>
+                <p class="card-text text-muted">Manage API requests, environments, test cases, and collections.</p>
+                <a href="/workspaces/" class="btn btn-sm btn-outline-primary">Open Workspaces</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title">Execution History</h5>
+                <p class="card-text text-muted">Inspect past request and collection runs, status codes, and assertions.</p>
+                <a href="{% url 'run-history' %}" class="btn btn-sm btn-outline-primary">View History</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title">Analytics</h5>
+                <p class="card-text text-muted">Track pass rates, failure counts, and average response times.</p>
+                <a href="{% url 'run-analytics' %}" class="btn btn-sm btn-outline-primary">View Analytics</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

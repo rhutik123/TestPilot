@@ -5,6 +5,8 @@ import socket
 
 from urllib.parse import urlparse
 
+from django.conf import settings
+
 
 # Maximum outgoing request body: 1 MB.
 MAX_REQUEST_BODY_BYTES = 1 * 1024 * 1024
@@ -53,7 +55,7 @@ def validate_url(url):
         ip = None
 
     if ip is not None:
-        if not ip.is_global:
+        if not ip.is_global and not (settings.DEBUG and ip.is_loopback):
             raise ValueError(
                 "Requests to private or reserved IP addresses are not allowed."
             )

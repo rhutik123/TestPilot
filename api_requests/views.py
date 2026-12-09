@@ -122,14 +122,16 @@ def api_request_execute(request, workspace_id, request_id):
     except ValueError:
         return HttpResponseForbidden("Invalid destination port.")
 
-    # Only allow HTTPS.
-    if parsed_url.scheme.lower() != "https":
+    is_local_dev = settings.DEBUG and parsed_url.hostname in {"127.0.0.1", "localhost"}
+
+    # Only allow HTTPS (except explicit local dev targets when DEBUG=True).
+    if not is_local_dev and parsed_url.scheme.lower() != "https":
         return HttpResponseForbidden(
             "Only HTTPS destinations are allowed."
         )
 
-    # Only allow the standard HTTPS port.
-    if port not in (None, 443):
+    # Only allow the standard HTTPS port (except explicit local dev targets).
+    if not is_local_dev and port not in (None, 443):
         return HttpResponseForbidden(
             "Requests to this port are not allowed."
         )
