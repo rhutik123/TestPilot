@@ -149,3 +149,52 @@ def api_request_execute(request, workspace_id, request_id):
         "run-detail",
         run_id=run.id
     )
+
+
+@login_required
+def api_request_import_openapi(request, workspace_id):
+    from api_requests.openapi_import import import_openapi_spec
+
+    workspace = get_object_or_404(Workspace, pk=workspace_id, owner=request.user)
+    error = None
+    if request.method == "POST":
+        spec_json = request.POST.get("spec_json", "")
+        base_url = request.POST.get("base_url", "").strip() or None
+        try:
+            import_openapi_spec(workspace, spec_json, base_url=base_url)
+            return redirect("api-request-list", workspace_id=workspace.id)
+        except Exception as exc:
+            error = str(exc)
+
+    return render(
+        request,
+        "api_requests/import_openapi.html",
+        {"workspace": workspace, "error": error},
+    )
+
+
+@login_required
+def api_request_smoke_test(request, workspace_id, request_id):
+    from runs.smoke import run_performance_smoke_test
+
+    workspace = get_object_or_404(Workspace, pk=workspace_id, owner=request.user)
+    api_request = get_object_or_404(APIRequest, pk=request_id, workspace=workspace)
+    result = None
+    error = None
+    if request.method == "POST":
+        try:
+            iterations = int(request.POST.get("iterations", 5))
+            result = run_performance_smoke_test(api_request, iterations=iterations)
+        except Exception as exc:
+            error = str(exc)
+
+    return render(
+        request,
+        "api_requests/smoke_test.html",
+        {
+            "workspace": workspace,
+            "api_request": api_request,
+            "result": result,
+            "error": error,
+        },
+    )

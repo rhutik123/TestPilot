@@ -12,10 +12,16 @@
             </p>
         </div>
 
-        <a href="{% url 'api-request-create' workspace.id %}"
-           class="btn btn-primary">
-            Create Request
-        </a>
+        <div class="d-flex gap-2">
+            <a href="{% url 'api-request-import-openapi' workspace.id %}"
+               class="btn btn-outline-primary">
+                Import OpenAPI
+            </a>
+            <a href="{% url 'api-request-create' workspace.id %}"
+               class="btn btn-primary">
+                Create Request
+            </a>
+        </div>
     </div>
 
     {% if api_requests %}
@@ -55,6 +61,11 @@
                                         Execute Request
                                     </button>
                                 </form>
+
+                                <a href="{% url 'api-request-smoke-test' workspace.id api_request.id %}"
+                                   class="btn btn-outline-info btn-sm">
+                                    Smoke Test
+                                </a>
 
                             </div>
                         </div>

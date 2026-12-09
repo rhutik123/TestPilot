@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Import OpenAPI | TestPilot{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+    <a href="{% url 'api-request-list' workspace.id %}" class="text-decoration-none">&larr; Back to API Requests</a>
+</div>
+<h2>Import OpenAPI Spec — {{ workspace.name }}</h2>
+{% if error %}
+    <div class="alert alert-danger">{{ error }}</div>
+{% endif %}
+<form method="post">
+    {% csrf_token %}
+    <div class="mb-3">
+        <label class="form-label">Base URL (optional if defined in OpenAPI servers)</label>
+        <input type="text" name="base_url" class="form-control" placeholder="https://api.example.com">
+    </div>
+    <div class="mb-3">
+        <label class="form-label">OpenAPI JSON Spec</label>
+        <textarea name="spec_json" rows="10" class="form-control" required placeholder='{"openapi": "3.0.0", "servers": [{"url": "https://jsonplaceholder.typicode.com"}], "paths": {"/posts/1": {"get": {"summary": "Get post"}}}}'></textarea>
+    </div>
+    <button type="submit" class="btn btn-primary">Import Draft Requests</button>
+</form>
+{% endblock %}
