@@ -1,0 +1,36 @@
+<aside id="tp-sidebar" class="tp-sidebar" aria-label="Primary Navigation">
+    <a href="{% url 'home' %}" class="tp-brand">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+        <span>TestPilot</span>
+    </a>
+
+    {% if user.is_authenticated %}
+        <div class="tp-nav-section">Main</div>
+        <a href="{% url 'home' %}" class="tp-nav-link {% if request.path == '/' %}active{% endif %}">Overview</a>
+        <a href="{% url 'workspace-list' %}" class="tp-nav-link {% if '/workspaces/' in request.path and not workspace %}active{% endif %}">Workspaces</a>
+        <a href="{% url 'run-history' %}" class="tp-nav-link {% if request.path == '/runs/' %}active{% endif %}">Execution History</a>
+        <a href="{% url 'run-analytics' %}" class="tp-nav-link {% if '/runs/analytics/' in request.path %}active{% endif %}">Analytics</a>
+
+        {% if workspace and workspace.id %}
+            <div class="tp-nav-section">{{ workspace.name }}</div>
+            <a href="{% url 'api-request-list' workspace.id %}" class="tp-nav-link {% if '/requests/' in request.path %}active{% endif %}">API Requests</a>
+            <a href="{% url 'collection-list' workspace.id %}" class="tp-nav-link {% if '/collections/' in request.path %}active{% endif %}">Collections</a>
+            <a href="{% url 'workspace-members' workspace.id %}" class="tp-nav-link {% if '/members/' in request.path %}active{% endif %}">Team Members</a>
+        {% endif %}
+    {% else %}
+        <div class="tp-nav-section">Account</div>
+        <a href="{% url 'login' %}" class="tp-nav-link">Login</a>
+        <a href="{% url 'register' %}" class="tp-nav-link">Create Account</a>
+    {% endif %}
+
+    <div class="tp-sidebar-footer">
+        <button type="button" id="tp-theme-toggle" class="tp-button tp-button-sm">Toggle Theme</button>
+        {% if user.is_authenticated %}
+            <div class="tp-stat-label">Signed in as <strong>{{ user.username }}</strong></div>
+            <form method="post" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="tp-button tp-button-sm" style="width:100%;">Logout</button>
+            </form>
+        {% endif %}
+    </div>
+</aside>

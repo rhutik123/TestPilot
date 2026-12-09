@@ -1,55 +1,79 @@
+{% load static %}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" x-data="{ theme: localStorage.getItem('tp-theme') || 'light', paletteOpen: false }"
+      x-init="$watch('theme', val => { localStorage.setItem('tp-theme', val); document.documentElement.setAttribute('data-theme', val); }); document.documentElement.setAttribute('data-theme', theme);"
+      @keydown.window.ctrl.k.prevent="paletteOpen = !paletteOpen"
+      @keydown.window.escape="paletteOpen = false">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-
     <title>{% block title %}TestPilot{% endblock %}</title>
-
-    <link
-        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-        rel="stylesheet"
-    >
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/app.css' %}">
+    <script src="https://unpkg.com/htmx.org@2.0.4" defer></script>
+    <script src="https://unpkg.com/alpinejs@3.14.8/dist/cdn.min.js" defer></script>
 </head>
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}' class="min-h-screen bg-tp-bg text-tp-text antialiased">
+    <header class="border-b border-tp-border bg-tp-surface">
+        <div class="max-w-[2200px] mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-6">
+                <a href="{% url 'home' %}" class="font-display font-bold text-lg text-tp-text flex items-center gap-2 no-underline">
+                    <span class="w-2.5 h-2.5 bg-tp-coral inline-block"></span>
+                    <span>TestPilot</span>
+                </a>
+                <nav class="hidden md:flex items-center gap-1" aria-label="Main Navigation">
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'home' %}" class="px-3 py-1.5 rounded text-sm font-medium {% if request.path == '/' %}bg-tp-surface-2 text-tp-accent font-semibold{% else %}text-tp-muted hover:text-tp-text{% endif %}">Overview</a>
+                        <a href="{% url 'workspace-list' %}" class="px-3 py-1.5 rounded text-sm font-medium {% if '/workspaces/' in request.path %}bg-tp-surface-2 text-tp-accent font-semibold{% else %}text-tp-muted hover:text-tp-text{% endif %}">Workspaces</a>
+                        <a href="{% url 'run-history' %}" class="px-3 py-1.5 rounded text-sm font-medium {% if request.path == '/runs/' %}bg-tp-surface-2 text-tp-accent font-semibold{% else %}text-tp-muted hover:text-tp-text{% endif %}">Execution History</a>
+                        <a href="{% url 'run-analytics' %}" class="px-3 py-1.5 rounded text-sm font-medium {% if '/runs/analytics/' in request.path %}bg-tp-surface-2 text-tp-accent font-semibold{% else %}text-tp-muted hover:text-tp-text{% endif %}">Analytics</a>
+                    {% else %}
+                        <a href="{% url 'login' %}" class="px-3 py-1.5 rounded text-sm font-medium text-tp-muted hover:text-tp-text">Login</a>
+                        <a href="{% url 'register' %}" class="px-3 py-1.5 rounded text-sm font-medium text-tp-muted hover:text-tp-text">Create Account</a>
+                    {% endif %}
+                </nav>
+            </div>
 
-<body>
-
-    <nav class="navbar navbar-expand-md navbar-dark bg-dark">
-        <div class="container">
-            <a class="navbar-brand fw-semibold" href="{% url 'home' %}">
-                TestPilot
-            </a>
-
-            <div class="navbar-nav flex-row align-items-center gap-3 ms-auto flex-wrap">
+            <div class="flex items-center gap-2">
+                <button type="button" @click="paletteOpen = true" class="px-2.5 py-1 rounded border border-tp-border text-xs font-mono text-tp-muted hover:text-tp-text cursor-pointer">Ctrl+K</button>
+                <button type="button" @click="theme = theme === 'dark' ? 'light' : 'dark'" class="px-2.5 py-1 rounded border border-tp-border text-xs font-medium text-tp-text hover:bg-tp-surface-2 cursor-pointer" x-text="theme === 'dark' ? 'Light' : 'Dark'"></button>
                 {% if user.is_authenticated %}
-                    <a class="nav-link" href="{% url 'home' %}">Home</a>
-                    <a class="nav-link" href="/workspaces/">Workspaces</a>
-                    <a class="nav-link" href="{% url 'run-history' %}">Execution History</a>
-                    <a class="nav-link" href="{% url 'run-analytics' %}">Analytics</a>
-                    <span class="nav-link text-light opacity-75">{{ user.username }}</span>
-
-                    <form method="post" action="{% url 'logout' %}" class="d-inline m-0">
+                    <span class="px-2.5 py-1 rounded bg-tp-surface-2 text-xs font-semibold text-tp-muted">{{ user.username }}</span>
+                    <form method="post" action="{% url 'logout' %}" class="m-0">
                         {% csrf_token %}
-                        <button class="btn btn-outline-light btn-sm">
-                            Logout
-                        </button>
+                        <button type="submit" class="px-2.5 py-1 rounded border border-tp-border text-xs font-medium text-tp-text hover:bg-tp-surface-2 cursor-pointer">Logout</button>
                     </form>
-                {% else %}
-                    <a class="nav-link" href="{% url 'login' %}">
-                        Login
-                    </a>
-                    <a class="nav-link" href="{% url 'register' %}">
-                        Create Account
-                    </a>
                 {% endif %}
             </div>
         </div>
-    </nav>
+    </header>
 
-    <main class="container mt-4">
-        {% block content %}
-        {% endblock %}
+    <main class="max-w-[2200px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        {% if workspace and workspace.id %}
+        <div class="flex flex-wrap items-center gap-2 pb-3 mb-6 border-b border-tp-border">
+            <span class="px-2 py-0.5 rounded bg-tp-surface-2 text-xs font-semibold uppercase text-tp-muted">{{ workspace.name }}</span>
+            <a href="{% url 'workspace-detail' workspace.id %}" class="px-2.5 py-1 rounded text-sm text-tp-muted hover:text-tp-text">Overview</a>
+            <a href="{% url 'api-request-list' workspace.id %}" class="px-2.5 py-1 rounded text-sm {% if '/requests/' in request.path %}bg-tp-surface-2 text-tp-accent font-semibold{% else %}text-tp-muted hover:text-tp-text{% endif %}">API Requests</a>
+            <a href="{% url 'collection-list' workspace.id %}" class="px-2.5 py-1 rounded text-sm {% if '/collections/' in request.path %}bg-tp-surface-2 text-tp-accent font-semibold{% else %}text-tp-muted hover:text-tp-text{% endif %}">Collections</a>
+            <a href="{% url 'workspace-members' workspace.id %}" class="px-2.5 py-1 rounded text-sm {% if '/members/' in request.path %}bg-tp-surface-2 text-tp-accent font-semibold{% else %}text-tp-muted hover:text-tp-text{% endif %}">Team Members</a>
+        </div>
+        {% endif %}
+
+        {% block content %}{% endblock %}
     </main>
 
+    <div x-show="paletteOpen" x-cloak class="fixed inset-0 z-50 bg-black/50 flex items-start justify-center pt-24 px-4" @click.self="paletteOpen = false">
+        <div class="w-full max-w-md bg-tp-surface border border-tp-border rounded-lg p-4">
+            <div class="text-xs font-mono uppercase text-tp-muted mb-3">Quick Jump (Esc to close)</div>
+            <div class="flex flex-col gap-2">
+                <a href="{% url 'home' %}" class="px-3 py-2 rounded border border-tp-border text-sm hover:bg-tp-surface-2">Overview</a>
+                <a href="{% url 'workspace-list' %}" class="px-3 py-2 rounded border border-tp-border text-sm hover:bg-tp-surface-2">Workspaces</a>
+                <a href="{% url 'run-history' %}" class="px-3 py-2 rounded border border-tp-border text-sm hover:bg-tp-surface-2">Execution History</a>
+                <a href="{% url 'run-analytics' %}" class="px-3 py-2 rounded border border-tp-border text-sm hover:bg-tp-surface-2">Analytics</a>
+            </div>
+        </div>
+    </div>
 </body>
 </html>

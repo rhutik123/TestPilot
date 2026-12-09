@@ -1,88 +1,62 @@
-
 {% extends "base.html" %}
+{% block title %}API Requests | TestPilot{% endblock %}
 
 {% block content %}
-<div class="container mt-4">
-
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h2>{{ workspace.name }} - API Requests</h2>
-            <p class="text-muted mb-0">
-                Manage your saved API requests.
-            </p>
-        </div>
-
-        <div class="d-flex gap-2">
-            <a href="{% url 'api-request-import-openapi' workspace.id %}"
-               class="btn btn-outline-primary">
-                Import OpenAPI
-            </a>
-            <a href="{% url 'api-request-create' workspace.id %}"
-               class="btn btn-primary">
-                Create Request
-            </a>
-        </div>
+<div class="flex flex-wrap items-end justify-between gap-4 pb-6 mb-6 border-b-2 border-tp-text">
+    <div>
+        <div class="text-xs font-mono uppercase tracking-wider text-tp-muted mb-1">{{ workspace.name }}</div>
+        <h1 class="text-3xl lg:text-4xl font-bold tracking-tight">API Requests</h1>
     </div>
-
-    {% if api_requests %}
-        <div class="row">
-            {% for api_request in api_requests %}
-                <div class="col-md-6 mb-3">
-                    <div class="card shadow-sm">
-                        <div class="card-body">
-
-                            <h5 class="card-title">
-                                {{ api_request.name }}
-                            </h5>
-
-                            <span class="badge bg-secondary">
-                                {{ api_request.method }}
-                            </span>
-
-                            <div class="mt-3 d-flex gap-2 flex-wrap">
-
-                                <a href="{% url 'api-request-edit' workspace.id api_request.id %}"
-                                   class="btn btn-outline-primary btn-sm">
-                                    Edit Request
-                                </a>
-
-                                <a href="{% url 'test-case-list' workspace.id api_request.id %}"
-                                   class="btn btn-outline-dark btn-sm">
-                                    Manage Test Cases
-                                </a>
-
-                                <form method="POST"
-                                      action="{% url 'api-request-execute' workspace.id api_request.id %}">
-                                    {% csrf_token %}
-
-                                    <button type="submit"
-                                            class="btn btn-success btn-sm">
-                                        <i class="bi bi-play-fill"></i>
-                                        Execute Request
-                                    </button>
-                                </form>
-
-                                <a href="{% url 'api-request-smoke-test' workspace.id api_request.id %}"
-                                   class="btn btn-outline-info btn-sm">
-                                    Smoke Test
-                                </a>
-
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            {% endfor %}
-        </div>
-    {% else %}
-        <div class="alert alert-info">
-            No API requests yet. Create your first request!
-        </div>
-    {% endif %}
-
-    <a href="{% url 'workspace-detail' workspace.id %}"
-       class="btn btn-outline-secondary mt-3">
-        Back to Workspace
-    </a>
-
+    <div class="flex flex-wrap gap-2">
+        <a href="{% url 'workspace-detail' workspace.id %}" class="px-3 py-2 rounded border border-tp-border bg-tp-surface text-xs font-medium hover:bg-tp-surface-2">&larr; Workspace</a>
+        <a href="{% url 'api-request-import-openapi' workspace.id %}" class="px-3 py-2 rounded border border-tp-border bg-tp-surface text-xs font-medium hover:bg-tp-surface-2">Import OpenAPI</a>
+        <a href="{% url 'api-request-create' workspace.id %}" class="px-4 py-2 rounded bg-tp-accent text-white text-xs font-semibold hover:opacity-90">+ Create Request</a>
+    </div>
 </div>
+
+{% if api_requests %}
+<div class="bg-tp-surface border border-tp-border rounded-md overflow-hidden">
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+            <thead>
+                <tr class="border-b border-tp-border bg-tp-surface-2 text-xs font-mono uppercase text-tp-muted">
+                    <th class="py-3 px-4">Method</th>
+                    <th class="py-3 px-4">Name &amp; Endpoint</th>
+                    <th class="py-3 px-4 text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-tp-border">
+            {% for api_request in api_requests %}
+                <tr class="hover:bg-tp-surface-2">
+                    <td class="py-3 px-4"><span class="px-2 py-0.5 rounded bg-tp-surface-2 text-xs font-mono font-semibold text-tp-accent">{{ api_request.method }}</span></td>
+                    <td class="py-3 px-4">
+                        <div class="font-semibold text-sm">{{ api_request.name }}</div>
+                        <div class="font-mono text-xs text-tp-muted break-all">{{ api_request.url }}</div>
+                    </td>
+                    <td class="py-3 px-4 text-right">
+                        <div class="inline-flex flex-wrap justify-end gap-2">
+                            <a href="{% url 'api-request-edit' workspace.id api_request.id %}" class="px-2.5 py-1 rounded border border-tp-border bg-tp-bg text-xs hover:bg-tp-surface-2">Edit</a>
+                            <a href="{% url 'test-case-list' workspace.id api_request.id %}" class="px-2.5 py-1 rounded border border-tp-border bg-tp-bg text-xs hover:bg-tp-surface-2">Test Cases</a>
+                            <form method="post" action="{% url 'api-request-execute' workspace.id api_request.id %}" class="inline m-0">
+                                {% csrf_token %}
+                                <button type="submit" class="px-2.5 py-1 rounded border border-tp-success text-tp-success text-xs font-semibold hover:bg-tp-surface-2 cursor-pointer">Execute</button>
+                            </form>
+                            <a href="{% url 'api-request-smoke-test' workspace.id api_request.id %}" class="px-2.5 py-1 rounded border border-tp-border bg-tp-bg text-xs hover:bg-tp-surface-2">Smoke Test</a>
+                        </div>
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="p-10 text-center border border-dashed border-tp-border rounded-md bg-tp-surface">
+    <p class="text-tp-muted mb-4">No API requests yet. Create your first request or import an OpenAPI spec.</p>
+    <div class="flex justify-center gap-2">
+        <a href="{% url 'api-request-create' workspace.id %}" class="px-4 py-2 rounded bg-tp-accent text-white text-sm font-semibold">+ Create Request</a>
+        <a href="{% url 'api-request-import-openapi' workspace.id %}" class="px-4 py-2 rounded border border-tp-border bg-tp-bg text-sm font-medium">Import OpenAPI</a>
+    </div>
+</div>
+{% endif %}
 {% endblock %}

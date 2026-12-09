@@ -1,230 +1,104 @@
-
 {% extends "base.html" %}
-
 {% block title %}Run Details | TestPilot{% endblock %}
 
 {% block content %}
-
-<div class="mb-4 d-flex gap-3">
-    {% if run.api_request %}
-        <a href="/workspaces/{{ run.api_request.workspace_id }}/requests/" class="text-decoration-none">
-            &larr; Back to API Requests
-        </a>
-    {% endif %}
-    <a href="{% url 'run-history' %}" class="text-decoration-none">
-        &larr; Back to Execution History
-    </a>
+<div class="flex flex-wrap items-end justify-between gap-4 pb-6 mb-6 border-b-2 border-tp-text">
+    <div>
+        <div class="text-xs font-mono uppercase tracking-wider text-tp-muted mb-1">Execution Inspection</div>
+        <h1 class="text-3xl lg:text-4xl font-bold tracking-tight">{{ run.request_snapshot.name|default:"Execution Details" }}</h1>
+        <p class="font-mono text-xs text-tp-muted mt-1 break-all">{{ run.request_snapshot.url }}</p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+        {% if run.api_request %}
+            <a href="{% url 'api-request-list' run.api_request.workspace_id %}" class="px-3 py-2 rounded border border-tp-border bg-tp-surface text-xs font-medium hover:bg-tp-surface-2">&larr; Back to API Requests</a>
+        {% endif %}
+        <a href="{% url 'run-history' %}" class="px-3 py-2 rounded border border-tp-border bg-tp-surface text-xs font-medium hover:bg-tp-surface-2">&larr; Execution History</a>
+    </div>
 </div>
 
-<div class="mb-4">
-    <h2>Execution Details</h2>
-    <p class="text-muted">
-        {{ run.request_snapshot.name }}
-    </p>
-</div>
-
-<div class="card mb-4">
-    <div class="card-body">
-
-        <h5 class="card-title">Execution Summary</h5>
-
-        <hr>
-
-        <p>
-            <strong>Request:</strong>
-            {{ run.request_snapshot.name }}
-        </p>
-
-        <p>
-            <strong>Method:</strong>
-            {{ run.request_snapshot.method }}
-        </p>
-
-        <p class="text-break">
-            <strong>URL:</strong>
-            {{ run.request_snapshot.url }}
-        </p>
-
-        <p>
-            <strong>Status:</strong>
+<section class="grid grid-cols-2 lg:grid-cols-4 border border-tp-border rounded-md bg-tp-surface mb-6 divide-y lg:divide-y-0 lg:divide-x divide-tp-border">
+    <div class="p-4">
+        <div class="text-xs font-mono uppercase text-tp-muted">Method</div>
+        <div class="mt-1"><span class="px-2.5 py-0.5 rounded bg-tp-surface-2 text-sm font-mono font-semibold text-tp-accent">{{ run.request_snapshot.method }}</span></div>
+    </div>
+    <div class="p-4">
+        <div class="text-xs font-mono uppercase text-tp-muted">Status</div>
+        <div class="mt-1">
             {% if run.status_code %}
-                <span class="badge bg-success">
-                    {{ run.status_code }}
-                </span>
+                <span class="px-2.5 py-0.5 rounded bg-tp-surface-2 text-sm font-mono font-semibold {% if run.status_code < 400 %}text-tp-success{% else %}text-tp-danger{% endif %}">{{ run.status_code }}</span>
             {% else %}
-                <span class="badge bg-danger">
-                    Failed
-                </span>
+                <span class="px-2.5 py-0.5 rounded bg-tp-surface-2 text-sm font-mono font-semibold text-tp-danger">Failed</span>
             {% endif %}
-        </p>
-
-        <p>
-            <strong>Response Time:</strong>
-            {% if run.response_time_ms != None %}
-                {{ run.response_time_ms|floatformat:2 }} ms
-            {% else %}
-                N/A
-            {% endif %}
-        </p>
-
-        <p>
-            <strong>Executed At:</strong>
-            {{ run.created_at|date:"d M Y, H:i:s" }}
-        </p>
-
-    </div>
-</div>
-
-<!-- Assertion Results -->
-<div class="card mb-4">
-    <div class="card-body">
-
-        <h5 class="card-title">Assertion Results</h5>
-
-        <hr>
-
-        <div class="row g-3 mb-4">
-
-            <div class="col-md-4">
-                <div class="border rounded p-3">
-                    <p class="text-muted mb-1">Total Assertions</p>
-                    <h4 class="mb-0">{{ run.total_assertions }}</h4>
-                </div>
-            </div>
-
-            <div class="col-md-4">
-                <div class="border rounded p-3">
-                    <p class="text-muted mb-1">Passed</p>
-                    <h4 class="text-success mb-0">
-                        {{ run.passed_assertions }}
-                    </h4>
-                </div>
-            </div>
-
-            <div class="col-md-4">
-                <div class="border rounded p-3">
-                    <p class="text-muted mb-1">Failed</p>
-                    <h4 class="text-danger mb-0">
-                        {{ run.failed_assertions }}
-                    </h4>
-                </div>
-            </div>
-
         </div>
-
-        {% if run.total_assertions > 0 %}
-
-            {% if run.assertions_passed %}
-                <div class="alert alert-success">
-                    All assertions passed.
-                </div>
-            {% else %}
-                <div class="alert alert-danger">
-                    One or more assertions failed.
-                </div>
-            {% endif %}
-
-            {% for result in run.assertion_results.all %}
-
-                <div class="border rounded p-3 mb-3">
-
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-
-                        <strong>
-                            {% if result.assertion %}
-                                {{ result.assertion.get_assertion_type_display }}
-                            {% else %}
-                                {{ result.assertion_snapshot.assertion_type }}
-                            {% endif %}
-                        </strong>
-
-                        {% if result.passed %}
-                            <span class="badge bg-success">PASS</span>
-                        {% else %}
-                            <span class="badge bg-danger">FAIL</span>
-                        {% endif %}
-
-                    </div>
-
-                    <p>
-                        <strong>Expected:</strong>
-                    </p>
-
-                    <pre class="bg-light p-2 rounded text-break">{{ result.expected_value|pprint }}</pre>
-
-                    <p>
-                        <strong>Actual:</strong>
-                    </p>
-
-                    <pre class="bg-light p-2 rounded text-break">{{ result.actual_value|pprint }}</pre>
-
-                    <p class="mb-0">
-                        <strong>Message:</strong>
-                        {{ result.message }}
-                    </p>
-
-                </div>
-
-            {% endfor %}
-
-        {% else %}
-
-            <p class="text-muted mb-0">
-                No assertions were executed for this request.
-            </p>
-
-        {% endif %}
-
     </div>
-</div>
-
-<div class="card mb-4">
-    <div class="card-body">
-
-        <h5 class="card-title">Response Headers</h5>
-
-        <hr>
-
-        {% if run.response_headers %}
-            <pre class="bg-light p-3 rounded text-break">{{ run.response_headers|pprint }}</pre>
-        {% else %}
-            <p class="text-muted mb-0">
-                No response headers available.
-            </p>
-        {% endif %}
-
+    <div class="p-4">
+        <div class="text-xs font-mono uppercase text-tp-muted">Response Time</div>
+        <div class="text-xl font-mono font-bold mt-1">{{ run.response_time_ms|floatformat:2 }} ms</div>
     </div>
-</div>
+    <div class="p-4">
+        <div class="text-xs font-mono uppercase text-tp-muted">Executed At</div>
+        <div class="text-sm font-mono mt-1">{{ run.created_at|date:"d M Y, H:i:s" }}</div>
+    </div>
+</section>
 
-<div class="card mb-4">
-    <div class="card-body">
-
-        <h5 class="card-title">Response Body / Error</h5>
-
-        <hr>
-
-        {% if run.response_truncated %}
-            <div class="alert alert-warning" role="alert">
-                <strong>Response truncated!</strong>
-                TestPilot reached its 1 MB response limit.
-                Only the first 1 MB of the response has been saved.
+<div class="bg-tp-surface border border-tp-border rounded-md p-5 mb-6">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <h2 class="text-lg font-bold">Assertion Results</h2>
+        <div class="flex items-center gap-3 text-xs font-mono">
+            <span>Total: <strong>{{ run.total_assertions }}</strong></span>
+            <span class="text-tp-success">Passed: <strong>{{ run.passed_assertions }}</strong></span>
+            <span class="text-tp-danger">Failed: <strong>{{ run.failed_assertions }}</strong></span>
+        </div>
+    </div>
+    {% if run.assertion_results.all %}
+        <div class="divide-y divide-tp-border border border-tp-border rounded">
+        {% for ar in run.assertion_results.all %}
+            <div class="p-3 flex flex-wrap items-center justify-between gap-2 bg-tp-bg">
+                <div>
+                    <div class="font-mono text-xs font-semibold">{{ ar.assertion_snapshot.assertion_type|default:"Assertion" }}</div>
+                    <div class="text-xs text-tp-muted mt-0.5">{{ ar.message }}</div>
+                </div>
+                <span class="px-2 py-0.5 rounded text-xs font-mono font-semibold bg-tp-surface-2 {% if ar.passed %}text-tp-success{% else %}text-tp-danger{% endif %}">{% if ar.passed %}PASS{% else %}FAIL{% endif %}</span>
             </div>
-        {% endif %}
-
-        {% if run.response_body %}
-            <pre class="bg-light p-3 rounded text-break">{{ run.response_body }}</pre>
-        {% else %}
-            <p class="text-muted mb-0">
-                No response body available.
-            </p>
-        {% endif %}
-
-    </div>
+        {% endfor %}
+        </div>
+    {% else %}
+        <p class="text-sm text-tp-muted">No assertions were executed for this request.</p>
+    {% endif %}
 </div>
 
-<a href="{% url 'run-history' %}"
-   class="btn btn-outline-secondary">
-    Back to History
-</a>
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <div class="lg:col-span-5 bg-tp-surface border border-tp-border rounded-md overflow-hidden">
+        <div class="px-4 py-3 border-b border-tp-border bg-tp-surface-2">
+            <h2 class="text-sm font-bold uppercase tracking-wider font-mono text-tp-muted">Response Headers</h2>
+        </div>
+        {% if run.response_headers %}
+        <div class="overflow-x-auto max-h-96 overflow-y-auto">
+            <table class="w-full text-left border-collapse">
+                <tbody class="divide-y divide-tp-border">
+                {% for key, value in run.response_headers.items %}
+                    <tr class="hover:bg-tp-surface-2">
+                        <td class="py-2 px-3 font-mono text-xs font-semibold text-tp-muted align-top whitespace-nowrap">{{ key }}</td>
+                        <td class="py-2 px-3 font-mono text-xs break-all">{{ value }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="p-4 text-sm text-tp-muted">No response headers available.</p>
+        {% endif %}
+    </div>
 
+    <div class="lg:col-span-7 bg-tp-surface border border-tp-border rounded-md overflow-hidden">
+        <div class="px-4 py-3 border-b border-tp-border bg-tp-surface-2">
+            <h2 class="text-sm font-bold uppercase tracking-wider font-mono text-tp-muted">Response Body / Error</h2>
+        </div>
+        {% if run.response_body %}
+            <pre class="p-4 font-mono text-xs overflow-auto max-h-96 whitespace-pre-wrap break-words bg-tp-bg">{{ run.response_body }}</pre>
+        {% else %}
+            <p class="p-4 text-sm text-tp-muted">Empty response body.</p>
+        {% endif %}
+    </div>
+</div>
 {% endblock %}

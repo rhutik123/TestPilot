@@ -1,60 +1,36 @@
-
 {% extends "base.html" %}
+{% block title %}Request Builder | TestPilot{% endblock %}
 
 {% block content %}
-<div class="container mt-4">
+<div class="flex flex-wrap items-end justify-between gap-4 pb-6 mb-6 border-b-2 border-tp-text">
+    <div>
+        <div class="text-xs font-mono uppercase tracking-wider text-tp-muted mb-1">{{ workspace.name }} · Request Builder</div>
+        <h1 class="text-3xl font-bold tracking-tight">{% if api_request %}Edit Request{% else %}New Request{% endif %}</h1>
+    </div>
+    <a href="{% url 'api-request-list' workspace.id %}" class="px-3 py-2 rounded border border-tp-border bg-tp-surface text-xs font-medium hover:bg-tp-surface-2">&larr; Back to Requests</a>
+</div>
 
-    <div class="mb-4">
-        <h2>Create API Request</h2>
-        <p class="text-muted">
-            Workspace: {{ workspace.name }}
-        </p>
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <div class="lg:col-span-8 bg-tp-surface border border-tp-border rounded-md p-6">
+        {% if form.errors %}
+            <div class="p-3 mb-4 rounded border border-tp-danger text-tp-danger text-sm">Please fix the validation errors below.</div>
+        {% endif %}
+        <form method="post">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <div class="flex gap-2 mt-4">
+                <button type="submit" class="px-4 py-2 rounded bg-tp-accent text-white text-sm font-semibold hover:opacity-90 cursor-pointer">Save Request</button>
+                <a href="{% url 'api-request-list' workspace.id %}" class="px-4 py-2 rounded border border-tp-border bg-tp-bg text-sm font-medium hover:bg-tp-surface-2">Cancel</a>
+            </div>
+        </form>
     </div>
 
-    <div class="card shadow-sm">
-        <div class="card-body">
-
-            <form method="POST">
-                {% csrf_token %}
-
-                {% for field in form %}
-                    <div class="mb-3">
-
-                        <label for="{{ field.id_for_label }}"
-                               class="form-label">
-                            {{ field.label }}
-                        </label>
-
-                        {{ field }}
-
-                        {% if field.help_text %}
-                            <div class="form-text">
-                                {{ field.help_text }}
-                            </div>
-                        {% endif %}
-
-                        {% for error in field.errors %}
-                            <div class="text-danger small">
-                                {{ error }}
-                            </div>
-                        {% endfor %}
-
-                    </div>
-                {% endfor %}
-
-                <button type="submit" class="btn btn-primary">
-                    Save Request
-                </button>
-
-                <a href="{% url 'api-request-list' workspace.id %}"
-                   class="btn btn-outline-secondary ms-2">
-                    Cancel
-                </a>
-
-            </form>
-
-        </div>
-    </div>
-
+    <aside class="lg:col-span-4 bg-tp-surface border border-tp-border rounded-md p-5">
+        <div class="text-xs font-mono uppercase text-tp-muted mb-2">Reference</div>
+        <h2 class="text-base font-bold mb-2">JSON &amp; Variables</h2>
+        <p class="text-xs text-tp-muted mb-3">Use <code class="font-mono">{{base_url}}</code> in URLs or headers for environment substitution.</p>
+        <pre class="p-3 rounded border border-tp-border bg-tp-bg font-mono text-xs overflow-x-auto mb-3">{"Content-Type": "application/json"}</pre>
+        <pre class="p-3 rounded border border-tp-border bg-tp-bg font-mono text-xs overflow-x-auto">{"name": "Keyboard", "price": "49.99"}</pre>
+    </aside>
 </div>
 {% endblock %}

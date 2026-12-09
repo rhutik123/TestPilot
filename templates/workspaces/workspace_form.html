@@ -1,38 +1,20 @@
 {% extends "base.html" %}
-
 {% block title %}Create Workspace | TestPilot{% endblock %}
 
 {% block content %}
-
-<div class="row justify-content-center">
-    <div class="col-md-7 col-lg-6">
-
-        <div class="card shadow-sm">
-            <div class="card-body p-4">
-
-                <h2 class="mb-4">Create Workspace</h2>
-
-                <form method="post">
-                    {% csrf_token %}
-
-                    {{ form.as_p }}
-
-                    <div class="d-flex gap-2">
-                        <button type="submit" class="btn btn-primary">
-                            Create Workspace
-                        </button>
-
-                        <a href="{% url 'workspace-list' %}"
-                           class="btn btn-outline-secondary">
-                            Cancel
-                        </a>
-                    </div>
-                </form>
-
-            </div>
-        </div>
-
+<div class="flex flex-wrap items-end justify-between gap-4 pb-6 mb-6 border-b-2 border-tp-text">
+    <div>
+        <div class="text-xs font-mono uppercase tracking-wider text-tp-muted mb-1">New Workspace</div>
+        <h1 class="text-3xl font-bold tracking-tight">Create Workspace</h1>
     </div>
+    <a href="{% url 'workspace-list' %}" class="px-3 py-2 rounded border border-tp-border bg-tp-surface text-xs font-medium hover:bg-tp-surface-2">&larr; Back</a>
 </div>
 
+<div class="max-w-xl bg-tp-surface border border-tp-border rounded-md p-6">
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit" class="px-4 py-2 rounded bg-tp-accent text-white text-sm font-semibold hover:opacity-90 cursor-pointer">Create Workspace</button>
+    </form>
+</div>
 {% endblock %}

@@ -2,23 +2,30 @@
 {% block title %}Import OpenAPI | TestPilot{% endblock %}
 
 {% block content %}
-<div class="mb-3">
-    <a href="{% url 'api-request-list' workspace.id %}" class="text-decoration-none">&larr; Back to API Requests</a>
+<div class="flex flex-wrap items-end justify-between gap-4 pb-6 mb-6 border-b-2 border-tp-text">
+    <div>
+        <div class="text-xs font-mono uppercase tracking-wider text-tp-muted mb-1">{{ workspace.name }}</div>
+        <h1 class="text-3xl font-bold tracking-tight">Import OpenAPI Spec</h1>
+    </div>
+    <a href="{% url 'api-request-list' workspace.id %}" class="px-3 py-2 rounded border border-tp-border bg-tp-surface text-xs font-medium hover:bg-tp-surface-2">&larr; Back to Requests</a>
 </div>
-<h2>Import OpenAPI Spec — {{ workspace.name }}</h2>
+
 {% if error %}
-    <div class="alert alert-danger">{{ error }}</div>
+    <div class="p-3 mb-4 rounded border border-tp-danger text-tp-danger bg-tp-surface text-sm">{{ error }}</div>
 {% endif %}
-<form method="post">
-    {% csrf_token %}
-    <div class="mb-3">
-        <label class="form-label">Base URL (optional if defined in OpenAPI servers)</label>
-        <input type="text" name="base_url" class="form-control" placeholder="https://api.example.com">
-    </div>
-    <div class="mb-3">
-        <label class="form-label">OpenAPI JSON Spec</label>
-        <textarea name="spec_json" rows="10" class="form-control" required placeholder='{"openapi": "3.0.0", "servers": [{"url": "https://jsonplaceholder.typicode.com"}], "paths": {"/posts/1": {"get": {"summary": "Get post"}}}}'></textarea>
-    </div>
-    <button type="submit" class="btn btn-primary">Import Draft Requests</button>
-</form>
+
+<div class="max-w-3xl bg-tp-surface border border-tp-border rounded-md p-6">
+    <form method="post" class="space-y-4">
+        {% csrf_token %}
+        <div>
+            <label class="block text-xs font-semibold text-tp-muted mb-1.5">Base URL (optional if defined in OpenAPI servers)</label>
+            <input type="text" name="base_url" placeholder="https://api.example.com">
+        </div>
+        <div>
+            <label class="block text-xs font-semibold text-tp-muted mb-1.5">OpenAPI JSON Spec</label>
+            <textarea name="spec_json" rows="10" required placeholder='{"openapi": "3.0.0", "servers": [{"url": "https://jsonplaceholder.typicode.com"}], "paths": {"/todos/1": {"get": {"summary": "Get Todo 1"}}}}'></textarea>
+        </div>
+        <button type="submit" class="px-4 py-2 rounded bg-tp-accent text-white text-sm font-semibold hover:opacity-90 cursor-pointer">Import Draft Requests</button>
+    </form>
+</div>
 {% endblock %}

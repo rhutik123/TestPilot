@@ -2,39 +2,40 @@
 {% block title %}Smoke Test | TestPilot{% endblock %}
 
 {% block content %}
-<div class="mb-3">
-    <a href="{% url 'api-request-list' workspace.id %}" class="text-decoration-none">&larr; Back to API Requests</a>
+<div class="flex flex-wrap items-end justify-between gap-4 pb-6 mb-6 border-b-2 border-tp-text">
+    <div>
+        <div class="text-xs font-mono uppercase tracking-wider text-tp-muted mb-1">Performance Smoke Check</div>
+        <h1 class="text-3xl font-bold tracking-tight">{{ api_request.name }}</h1>
+        <p class="font-mono text-xs text-tp-muted mt-1">{{ api_request.method }} {{ api_request.url }}</p>
+    </div>
+    <a href="{% url 'api-request-list' workspace.id %}" class="px-3 py-2 rounded border border-tp-border bg-tp-surface text-xs font-medium hover:bg-tp-surface-2">&larr; Back to Requests</a>
 </div>
-<h2>Performance Smoke Test — {{ api_request.name }}</h2>
-<p class="text-muted">{{ api_request.method }} {{ api_request.url }}</p>
 
 {% if error %}
-    <div class="alert alert-danger">{{ error }}</div>
+    <div class="p-3 mb-4 rounded border border-tp-danger text-tp-danger bg-tp-surface text-sm">{{ error }}</div>
 {% endif %}
 
-<form method="post" class="row g-2 align-items-end mb-4">
-    {% csrf_token %}
-    <div class="col-auto">
-        <label class="form-label">Iterations (1–10)</label>
-        <input type="number" name="iterations" value="5" min="1" max="10" class="form-control">
-    </div>
-    <div class="col-auto">
-        <button type="submit" class="btn btn-primary">Run Smoke Test</button>
-    </div>
-</form>
+<div class="bg-tp-surface border border-tp-border rounded-md p-5 mb-6">
+    <form method="post" class="flex flex-wrap items-end gap-4">
+        {% csrf_token %}
+        <div class="w-48">
+            <label class="block text-xs font-semibold text-tp-muted mb-1.5">Iterations (1–10)</label>
+            <input type="number" name="iterations" value="5" min="1" max="10">
+        </div>
+        <button type="submit" class="px-4 py-2 rounded bg-tp-accent text-white text-sm font-semibold hover:opacity-90 cursor-pointer">Run Smoke Test</button>
+    </form>
+</div>
 
 {% if result %}
-<div class="card">
-    <div class="card-body">
-        <h5 class="card-title">Smoke Test Results ({{ result.iterations }} iterations)</h5>
-        <ul class="mb-0">
-            <li><strong>Min:</strong> {{ result.min_ms }} ms</li>
-            <li><strong>Avg:</strong> {{ result.avg_ms }} ms</li>
-            <li><strong>Max:</strong> {{ result.max_ms }} ms</li>
-            <li><strong>p95:</strong> {{ result.p95_ms }} ms</li>
-            <li><strong>Status Codes:</strong> {{ result.status_codes }}</li>
-        </ul>
-    </div>
+<section class="grid grid-cols-2 lg:grid-cols-4 border border-tp-border rounded-md bg-tp-surface mb-6 divide-y lg:divide-y-0 lg:divide-x divide-tp-border">
+    <div class="p-5"><div class="text-xs font-mono uppercase text-tp-muted">Min</div><div class="text-2xl font-mono font-bold mt-1">{{ result.min_ms }} ms</div></div>
+    <div class="p-5"><div class="text-xs font-mono uppercase text-tp-muted">Avg</div><div class="text-2xl font-mono font-bold mt-1">{{ result.avg_ms }} ms</div></div>
+    <div class="p-5"><div class="text-xs font-mono uppercase text-tp-muted">Max</div><div class="text-2xl font-mono font-bold mt-1">{{ result.max_ms }} ms</div></div>
+    <div class="p-5"><div class="text-xs font-mono uppercase text-tp-muted">p95</div><div class="text-2xl font-mono font-bold mt-1">{{ result.p95_ms }} ms</div></div>
+</section>
+<div class="bg-tp-surface border border-tp-border rounded-md p-5">
+    <div class="text-xs font-mono uppercase text-tp-muted mb-2">Status Codes ({{ result.iterations }} sequential runs)</div>
+    <div class="font-mono text-sm">{{ result.status_codes }}</div>
 </div>
 {% endif %}
 {% endblock %}

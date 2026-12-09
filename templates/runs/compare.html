@@ -1,13 +1,20 @@
 {% extends "base.html" %}
+{% block title %}Run Comparison | TestPilot{% endblock %}
+
 {% block content %}
-<div class="container mt-4">
-  <h2>Run Comparison</h2>
-  <p>Comparing Run #{{ current_run.pk }} ({{ comparison.current_status }}) vs Run #{{ previous_run.pk }} ({{ comparison.previous_status }})</p>
-  <ul>
-    <li>Status Changed: {{ comparison.status_changed }}</li>
-    <li>Passed Delta: {{ comparison.passed_delta }}</li>
-    <li>Failed Delta: {{ comparison.failed_delta }}</li>
-    <li>Duration Delta (ms): {{ comparison.duration_delta_ms }}</li>
-  </ul>
+<div class="flex flex-wrap items-end justify-between gap-4 pb-6 mb-6 border-b-2 border-tp-text">
+    <div>
+        <div class="text-xs font-mono uppercase tracking-wider text-tp-muted mb-1">Regression Check</div>
+        <h1 class="text-3xl font-bold tracking-tight">Run Comparison</h1>
+        <p class="text-sm text-tp-muted mt-1">Run #{{ current_run.pk }} ({{ comparison.current_status }}) vs Run #{{ previous_run.pk }} ({{ comparison.previous_status }})</p>
+    </div>
+    <a href="{% url 'run-history' %}" class="px-3 py-2 rounded border border-tp-border bg-tp-surface text-xs font-medium hover:bg-tp-surface-2">&larr; Execution History</a>
 </div>
+
+<section class="grid grid-cols-2 lg:grid-cols-4 border border-tp-border rounded-md bg-tp-surface divide-y lg:divide-y-0 lg:divide-x divide-tp-border">
+    <div class="p-5"><div class="text-xs font-mono uppercase text-tp-muted">Status Changed</div><div class="text-2xl font-display font-bold mt-1">{{ comparison.status_changed }}</div></div>
+    <div class="p-5"><div class="text-xs font-mono uppercase text-tp-muted">Passed Delta</div><div class="text-2xl font-display font-bold mt-1">{{ comparison.passed_delta }}</div></div>
+    <div class="p-5"><div class="text-xs font-mono uppercase text-tp-muted">Failed Delta</div><div class="text-2xl font-display font-bold mt-1">{{ comparison.failed_delta }}</div></div>
+    <div class="p-5"><div class="text-xs font-mono uppercase text-tp-muted">Duration Delta</div><div class="text-2xl font-mono font-bold mt-1">{{ comparison.duration_delta_ms|default:"—" }} ms</div></div>
+</section>
 {% endblock %}

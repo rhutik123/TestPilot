@@ -1,52 +1,144 @@
 {% extends "base.html" %}
-{% block title %}Home | TestPilot{% endblock %}
+{% block title %}Overview | TestPilot{% endblock %}
 
 {% block content %}
-<div class="p-4 mb-4 bg-light rounded-3 border">
-    <div class="container-fluid py-2">
-        <h1 class="display-6 fw-bold">TestPilot</h1>
-        <p class="col-md-8 fs-5 text-muted">
-            Build, organize, and execute API requests, assertions, collections, and scheduled runs.
-        </p>
+<section class="flex flex-wrap items-end justify-between gap-4 pb-6 border-b-2 border-tp-text">
+    <div>
+        <div class="text-xs font-mono uppercase tracking-wider text-tp-muted mb-1">API Control Plane</div>
+        <h1 class="text-4xl lg:text-5xl font-bold tracking-tight">Your APIs. Under control.</h1>
+    </div>
+    <div class="flex flex-wrap gap-2">
         {% if user.is_authenticated %}
-            <a class="btn btn-primary me-2" href="/workspaces/">Go to Workspaces</a>
-            <a class="btn btn-outline-secondary me-2" href="{% url 'run-history' %}">Execution History</a>
-            <a class="btn btn-outline-secondary" href="{% url 'run-analytics' %}">Analytics</a>
+            {% if workspaces %}
+                <a href="{% url 'api-request-create' workspaces.0.id %}" class="px-4 py-2 rounded bg-tp-accent text-white text-sm font-semibold hover:opacity-90">+ New Request</a>
+            {% endif %}
+            <a href="{% url 'workspace-create' %}" class="px-4 py-2 rounded border border-tp-border bg-tp-surface text-sm font-medium hover:bg-tp-surface-2">+ New Workspace</a>
         {% else %}
-            <a class="btn btn-primary" href="{% url 'login' %}">Login to Get Started</a>
+            <a href="{% url 'login' %}" class="px-4 py-2 rounded bg-tp-accent text-white text-sm font-semibold">Login</a>
+            <a href="{% url 'register' %}" class="px-4 py-2 rounded border border-tp-border bg-tp-surface text-sm font-medium">Create Account</a>
         {% endif %}
     </div>
-</div>
+</section>
 
 {% if user.is_authenticated %}
-<div class="row g-3">
-    <div class="col-md-4">
-        <div class="card h-100">
-            <div class="card-body">
-                <h5 class="card-title">Workspaces</h5>
-                <p class="card-text text-muted">Manage API requests, environments, test cases, and collections.</p>
-                <a href="/workspaces/" class="btn btn-sm btn-outline-primary">Open Workspaces</a>
+<section class="grid grid-cols-2 lg:grid-cols-4 border-b border-tp-border mb-8">
+    <div class="py-4 pr-4 border-r border-tp-border">
+        <div class="text-xs font-mono uppercase text-tp-muted">Total Requests</div>
+        <div class="text-3xl font-display font-bold mt-1">{{ total_requests }}</div>
+    </div>
+    <div class="py-4 px-4 border-r border-tp-border">
+        <div class="text-xs font-mono uppercase text-tp-muted">Executions</div>
+        <div class="text-3xl font-display font-bold mt-1">{{ total_executions }}</div>
+    </div>
+    <div class="py-4 px-4 border-r border-tp-border">
+        <div class="text-xs font-mono uppercase text-tp-muted">Pass Rate</div>
+        <div class="text-3xl font-display font-bold mt-1 text-tp-success">{% if pass_rate is not None %}{{ pass_rate }}%{% else %}—{% endif %}</div>
+    </div>
+    <div class="py-4 pl-4">
+        <div class="text-xs font-mono uppercase text-tp-muted">Avg Response</div>
+        <div class="text-3xl font-mono font-bold mt-1">{% if avg_response_ms is not None %}{{ avg_response_ms }} ms{% else %}—{% endif %}</div>
+    </div>
+</section>
+
+<section class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+    <div class="lg:col-span-8">
+        <div class="flex items-baseline justify-between mb-3">
+            <h2 class="text-lg font-bold">Recent Executions</h2>
+            <div class="flex items-center gap-3">
+                <button type="button" hx-get="{% url 'home' %}" hx-select="#recent-executions-table" hx-target="#recent-executions-table" hx-swap="outerHTML" class="text-xs font-mono text-tp-accent hover:underline cursor-pointer">Refresh</button>
+                <a href="{% url 'run-history' %}" class="text-xs font-mono text-tp-muted hover:text-tp-text">All history &rarr;</a>
             </div>
         </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card h-100">
-            <div class="card-body">
-                <h5 class="card-title">Execution History</h5>
-                <p class="card-text text-muted">Inspect past request and collection runs, status codes, and assertions.</p>
-                <a href="{% url 'run-history' %}" class="btn btn-sm btn-outline-primary">View History</a>
+        <div id="recent-executions-table">
+            {% if recent_runs %}
+            <div class="overflow-x-auto border border-tp-border rounded bg-tp-surface">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="border-b border-tp-border text-xs font-mono uppercase text-tp-muted">
+                            <th class="py-2.5 px-3">Method</th>
+                            <th class="py-2.5 px-3">Request &amp; Endpoint</th>
+                            <th class="py-2.5 px-3">Status</th>
+                            <th class="py-2.5 px-3">Duration</th>
+                            <th class="py-2.5 px-3 text-right">Details</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-tp-border">
+                    {% for run in recent_runs %}
+                        <tr class="hover:bg-tp-surface-2">
+                            <td class="py-2.5 px-3">
+                                <span class="px-2 py-0.5 rounded text-xs font-mono font-semibold bg-tp-surface-2 text-tp-accent">{{ run.request_snapshot.method|default:run.api_request.method }}</span>
+                            </td>
+                            <td class="py-2.5 px-3">
+                                <div class="font-semibold text-sm">{{ run.request_snapshot.name|default:run.api_request.name }}</div>
+                                <div class="font-mono text-xs text-tp-muted break-all">{{ run.request_snapshot.url|truncatechars:72 }}</div>
+                            </td>
+                            <td class="py-2.5 px-3">
+                                {% if run.status_code %}
+                                    <span class="px-2 py-0.5 rounded text-xs font-mono font-semibold {% if run.status_code < 400 %}text-tp-success{% else %}text-tp-danger{% endif %} bg-tp-surface-2">{{ run.status_code }}</span>
+                                {% else %}
+                                    <span class="px-2 py-0.5 rounded text-xs font-mono font-semibold text-tp-danger bg-tp-surface-2">ERR</span>
+                                {% endif %}
+                            </td>
+                            <td class="py-2.5 px-3 font-mono text-xs">{{ run.response_time_ms|floatformat:1 }} ms</td>
+                            <td class="py-2.5 px-3 text-right"><a href="{% url 'run-detail' run.id %}" class="font-mono text-xs text-tp-accent hover:underline">Inspect</a></td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
             </div>
+            {% else %}
+            <div class="p-8 text-center border border-dashed border-tp-border rounded text-tp-muted">
+                No executions recorded yet. Open a workspace and run your first request.
+            </div>
+            {% endif %}
         </div>
     </div>
-    <div class="col-md-4">
-        <div class="card h-100">
-            <div class="card-body">
-                <h5 class="card-title">Analytics</h5>
-                <p class="card-text text-muted">Track pass rates, failure counts, and average response times.</p>
-                <a href="{% url 'run-analytics' %}" class="btn btn-sm btn-outline-primary">View Analytics</a>
+
+    <div class="lg:col-span-4 space-y-6">
+        <div>
+            <div class="flex items-baseline justify-between mb-3">
+                <h2 class="text-lg font-bold">Workspaces</h2>
+                <a href="{% url 'workspace-list' %}" class="text-xs font-mono text-tp-muted hover:text-tp-text">Manage &rarr;</a>
             </div>
+            {% if workspaces %}
+            <div class="border-t border-tp-border divide-y divide-tp-border">
+                {% for ws in workspaces %}
+                <div class="py-3 flex items-center justify-between gap-2">
+                    <div>
+                        <a href="{% url 'workspace-detail' ws.id %}" class="font-semibold text-sm text-tp-text hover:text-tp-accent">{{ ws.name }}</a>
+                        <div class="text-xs text-tp-muted">{{ ws.description|default:"No description"|truncatechars:45 }}</div>
+                    </div>
+                    <a href="{% url 'api-request-list' ws.id %}" class="px-2.5 py-1 rounded border border-tp-border bg-tp-surface text-xs font-medium hover:bg-tp-surface-2">Requests</a>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="p-6 text-center border border-dashed border-tp-border rounded text-tp-muted">
+                No workspaces yet. <a href="{% url 'workspace-create' %}" class="text-tp-accent underline">Create one</a>.
+            </div>
+            {% endif %}
+        </div>
+
+        <div>
+            <h2 class="text-base font-bold mb-2">Collections</h2>
+            {% if collections %}
+            <div class="border-t border-tp-border divide-y divide-tp-border">
+                {% for col in collections %}
+                <div class="py-2.5 flex items-center justify-between gap-2">
+                    <a href="{% url 'collection-detail' col.workspace_id col.id %}" class="text-sm text-tp-text hover:text-tp-accent">{{ col.name }}</a>
+                    <span class="px-2 py-0.5 rounded bg-tp-surface-2 text-xs font-mono text-tp-muted">{{ col.workspace.name }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-xs text-tp-muted">No collections created yet.</p>
+            {% endif %}
         </div>
     </div>
+</section>
+{% else %}
+<div class="py-12">
+    <p class="text-tp-muted">Sign in to inspect your API requests, execution telemetry, and workspaces.</p>
 </div>
 {% endif %}
 {% endblock %}

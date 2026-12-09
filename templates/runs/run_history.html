@@ -1,93 +1,62 @@
-
 {% extends "base.html" %}
-
 {% block title %}Execution History | TestPilot{% endblock %}
 
 {% block content %}
-
-<div class="mb-4">
-    <h2>Execution History</h2>
-    <p class="text-muted">
-        View your previous API request executions.
-    </p>
+<div class="flex flex-wrap items-end justify-between gap-4 pb-6 mb-6 border-b-2 border-tp-text">
+    <div>
+        <div class="text-xs font-mono uppercase tracking-wider text-tp-muted mb-1">Telemetry Log</div>
+        <h1 class="text-3xl lg:text-4xl font-bold tracking-tight">Execution History</h1>
+        <p class="text-sm text-tp-muted mt-1">Inspect past API request and collection runs, status codes, and response durations.</p>
+    </div>
+    <div class="flex items-center gap-2">
+        <a href="{% url 'run-analytics' %}" class="px-3 py-2 rounded border border-tp-border bg-tp-surface text-xs font-medium hover:bg-tp-surface-2">Analytics</a>
+        <a href="{% url 'workspace-list' %}" class="px-3 py-2 rounded border border-tp-border bg-tp-surface text-xs font-medium hover:bg-tp-surface-2">&larr; Back to Workspaces</a>
+    </div>
 </div>
 
-{% if runs %}
-    <div class="table-responsive">
-        <table class="table table-bordered table-hover align-middle">
-
-            <thead class="table-light">
-                <tr>
-                    <th>Request</th>
-                    <th>Method</th>
-                    <th>Status</th>
-                    <th>Response Time</th>
-                    <th>Executed At</th>
-                    <th>Action</th>
+<div class="bg-tp-surface border border-tp-border rounded-md overflow-hidden">
+    {% if runs %}
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+            <thead>
+                <tr class="border-b border-tp-border bg-tp-surface-2 text-xs font-mono uppercase text-tp-muted">
+                    <th class="py-3 px-4">Request</th>
+                    <th class="py-3 px-4">Method</th>
+                    <th class="py-3 px-4">Status</th>
+                    <th class="py-3 px-4 text-right">Duration</th>
+                    <th class="py-3 px-4">Executed At</th>
+                    <th class="py-3 px-4 text-right">Action</th>
                 </tr>
             </thead>
-
-            <tbody>
-                {% for run in runs %}
-                    <tr>
-                        <td>
-                            {% if run.api_request %}
-                                {{ run.api_request.name }}
-                            {% else %}
-                                {{ run.request_snapshot.name|default:"Deleted Request" }}
-                            {% endif %}
-                        </td>
-
-                        <td>
-                            {{ run.request_snapshot.method|default:"N/A" }}
-                        </td>
-
-                        <td>
-                            {% if run.status_code %}
-                                <span class="badge bg-success">
-                                    {{ run.status_code }}
-                                </span>
-                            {% else %}
-                                <span class="badge bg-danger">
-                                    Failed
-                                </span>
-                            {% endif %}
-                        </td>
-
-                        <td>
-                            {% if run.response_time_ms != None %}
-                                {{ run.response_time_ms|floatformat:2 }} ms
-                            {% else %}
-                                N/A
-                            {% endif %}
-                        </td>
-
-                        <td>
-                            {{ run.created_at|date:"d M Y, H:i:s" }}
-                        </td>
-
-                        <td>
-                            <a href="{% url 'run-detail' run.id %}"
-                               class="btn btn-outline-primary btn-sm">
-                                View Details
-                            </a>
-                        </td>
-                    </tr>
-                {% endfor %}
+            <tbody class="divide-y divide-tp-border">
+            {% for run in runs %}
+                <tr class="hover:bg-tp-surface-2 transition-colors">
+                    <td class="py-3 px-4">
+                        <div class="font-semibold text-sm">{{ run.request_snapshot.name|default:run.api_request.name }}</div>
+                        <div class="font-mono text-xs text-tp-muted break-all">{{ run.request_snapshot.url|truncatechars:72 }}</div>
+                    </td>
+                    <td class="py-3 px-4">
+                        <span class="px-2 py-0.5 rounded text-xs font-mono font-semibold bg-tp-surface-2 text-tp-accent">{{ run.request_snapshot.method|default:run.api_request.method }}</span>
+                    </td>
+                    <td class="py-3 px-4">
+                        {% if run.status_code %}
+                            <span class="px-2 py-0.5 rounded text-xs font-mono font-semibold bg-tp-surface-2 {% if run.status_code < 400 %}text-tp-success{% else %}text-tp-danger{% endif %}">{{ run.status_code }}</span>
+                        {% else %}
+                            <span class="px-2 py-0.5 rounded text-xs font-mono font-semibold bg-tp-surface-2 text-tp-danger">Failed</span>
+                        {% endif %}
+                    </td>
+                    <td class="py-3 px-4 text-right font-mono text-xs">{{ run.response_time_ms|floatformat:2 }} ms</td>
+                    <td class="py-3 px-4 font-mono text-xs text-tp-muted whitespace-nowrap">{{ run.created_at|date:"d M Y, H:i:s" }}</td>
+                    <td class="py-3 px-4 text-right">
+                        <a href="{% url 'run-detail' run.id %}" class="px-2.5 py-1 rounded border border-tp-border bg-tp-bg text-xs font-mono text-tp-accent hover:bg-tp-surface-2">View Details</a>
+                    </td>
+                </tr>
+            {% endfor %}
             </tbody>
-
         </table>
     </div>
-
-{% else %}
-    <div class="alert alert-info">
-        No execution history available yet.
-    </div>
-{% endif %}
-
-<a href="{% url 'workspace-list' %}"
-   class="btn btn-outline-secondary mt-3">
-    Back to Workspaces
-</a>
-
+    {% else %}
+    <div class="p-10 text-center text-tp-muted">No execution history available yet.</div>
+    {% endif %}
+</div>
 {% endblock %}

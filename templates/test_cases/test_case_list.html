@@ -1,74 +1,34 @@
-
 {% extends "base.html" %}
-
 {% block title %}Test Cases | TestPilot{% endblock %}
 
 {% block content %}
-
-<div class="container mt-4">
-
-    <div class="mb-4">
-        <a href="{% url 'api-request-list' workspace.id %}"
-           class="text-decoration-none">
-            &larr; Back to API Requests
-        </a>
+<div class="flex flex-wrap items-end justify-between gap-4 pb-6 mb-6 border-b-2 border-tp-text">
+    <div>
+        <div class="text-xs font-mono uppercase tracking-wider text-tp-muted mb-1">{{ api_request.method }} {{ api_request.url }}</div>
+        <h1 class="text-3xl font-bold tracking-tight">Test Cases</h1>
     </div>
-
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h2>{{ api_request.name }} - Test Cases</h2>
-            <p class="text-muted mb-0">
-                Manage test cases for this API request.
-            </p>
-        </div>
-
-        <a href="{% url 'test-case-create' workspace.id api_request.id %}"
-        class="btn btn-primary">
-            Create Test Case
-        </a>
+    <div class="flex gap-2">
+        <a href="{% url 'api-request-list' workspace.id %}" class="px-3 py-2 rounded border border-tp-border bg-tp-surface text-xs font-medium hover:bg-tp-surface-2">&larr; Requests</a>
+        <a href="{% url 'test-case-create' workspace.id api_request.id %}" class="px-4 py-2 rounded bg-tp-accent text-white text-xs font-semibold hover:opacity-90">+ Create Test Case</a>
     </div>
-
-    {% if test_cases %}
-        <div class="row">
-
-            {% for test_case in test_cases %}
-                <div class="col-md-6 mb-3">
-
-                    <div class="card shadow-sm">
-                        <div class="card-body">
-
-                            <h5 class="card-title">
-                                {{ test_case.name }}
-                            </h5>
-
-                            <p class="text-muted">
-                                {{ test_case.description|default:"No description provided." }}
-                            </p>
-
-                            <span class="badge bg-secondary">
-                                {{ test_case.assertions.count }} Assertions
-                            </span>
-
-                            <div class="mt-3">
-                                <a href="{% url 'test-case-detail' workspace.id api_request.id test_case.id %}"
-                                class="btn btn-outline-primary btn-sm">
-                                    Manage Assertions
-                                </a>
-                            </div>
-
-                        </div>
-                    </div>
-
-                </div>
-            {% endfor %}
-
-        </div>
-    {% else %}
-        <div class="alert alert-info">
-            No test cases created for this request yet.
-        </div>
-    {% endif %}
-
 </div>
 
+{% if test_cases %}
+<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+    {% for test_case in test_cases %}
+    <div class="bg-tp-surface border border-tp-border rounded-md p-5 flex flex-col justify-between">
+        <div>
+            <h2 class="text-lg font-bold mb-1">{{ test_case.name }}</h2>
+            <p class="text-sm text-tp-muted mb-4">{{ test_case.description|default:"No description." }}</p>
+        </div>
+        <a href="{% url 'test-case-detail' workspace.id api_request.id test_case.id %}" class="px-3 py-1.5 rounded bg-tp-accent text-white text-xs font-semibold text-center hover:opacity-90">Manage Assertions</a>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="p-10 text-center border border-dashed border-tp-border rounded-md bg-tp-surface">
+    <p class="text-tp-muted mb-4">No test cases created for this request yet.</p>
+    <a href="{% url 'test-case-create' workspace.id api_request.id %}" class="px-4 py-2 rounded bg-tp-accent text-white text-sm font-semibold">+ Create Test Case</a>
+</div>
+{% endif %}
 {% endblock %}

@@ -1,394 +1,218 @@
 <div align="center">
 
-# 🚀 TestPilot
+# TestPilot
 
-### Your API testing workflow, under control.
+**Design, execute, validate, and monitor API requests from one workspace.**
 
-**A Django-powered API testing platform for creating requests, executing them, and inspecting response results — all in one workspace.**
+[![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
+[![Django](https://img.shields.io/badge/Django-6.1.2-092E20?style=flat-square&logo=django&logoColor=white)](https://www.djangoproject.com/)
+[![HTTPX](https://img.shields.io/badge/HTTPX-0.28.1-2F47D6?style=flat-square)](https://www.python-httpx.org/)
+[![Celery](https://img.shields.io/badge/Celery-5.7.0-37814A?style=flat-square&logo=celery&logoColor=white)](https://docs.celeryq.dev/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-v4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
+[![HTMX](https://img.shields.io/badge/HTMX-2.0-3366CC?style=flat-square)](https://htmx.org/)
 
-[![Python](https://img.shields.io/badge/Python-3.15-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-[![Django](https://img.shields.io/badge/Django-6.1-092E20?style=for-the-badge&logo=django&logoColor=white)](https://www.djangoproject.com/)
-[![HTTPX](https://img.shields.io/badge/HTTPX-HTTP%20Client-5A45FF?style=for-the-badge)](https://www.python-httpx.org/)
-[![Status](https://img.shields.io/badge/Project-Portfolio%20Project-2EA44F?style=for-the-badge)](#)
-
-<br>
-
-**Test APIs. Inspect responses. Keep your testing organized.**
+[About](#about-testpilot) • [Features](#features) • [Architecture](#architecture) • [Setup](#installation-and-setup) • [Testing](#running-tests) • [Security](#security-considerations)
 
 </div>
 
 ---
 
-## 📌 Overview
+## About TestPilot
 
-TestPilot is an API testing platform built with **Python and Django**. It provides a structured workspace for configuring HTTP requests, sending them to an API, and reviewing the results of each execution.
+**TestPilot** is a Django-based API testing and execution platform built to demonstrate practical backend engineering: HTTP fundamentals, safe outbound request execution, declarative assertions, ordered collections, environment variable substitution, background job processing, and execution analytics.
 
-Instead of repeatedly assembling requests manually or switching between tools, TestPilot brings request configuration and execution history together in one place.
-
-The application is designed around a simple workflow:
-
-1. Create a workspace for a project.
-2. Configure an API request.
-3. Execute the request against a target API.
-4. Inspect the HTTP status, response time, headers, and response body.
-5. Keep a record of previous executions for later review.
-
-TestPilot is being developed as a practical developer tool, with an emphasis on clean backend architecture, reusable services, data relationships, and automated testing.
-
-## ✨ Core Features
-
-### 🗂️ Workspace Management
-- Organize API requests by workspace.
-- Keep requests associated with the project they belong to.
-- Maintain a structured environment for managing API testing work.
-
-### 🔧 HTTP Request Configuration
-- Configure requests using common HTTP methods:
-  - `GET`
-  - `POST`
-  - `PUT`
-  - `PATCH`
-  - `DELETE`
-- Set request URLs.
-- Add custom request headers.
-- Configure query parameters.
-- Provide JSON request bodies where applicable.
-
-### ⚡ Request Execution
-- Execute HTTP requests using **HTTPX**.
-- Handle different HTTP methods through a reusable request execution service.
-- Capture response information for inspection.
-- Use a configurable request timeout to avoid indefinitely hanging requests.
-
-### 📊 Response Inspection
-Review important response information, including:
-
-| Response detail | Description |
-|---|---|
-| Status code | HTTP response status returned by the target API |
-| Response time | Time taken to execute the request |
-| Response headers | Headers returned by the server |
-| Response body | Response content returned by the API |
-
-### 🕘 Execution History
-- Save API execution results.
-- Preserve a snapshot of the request configuration used for each run.
-- Keep response details associated with their execution.
-- Retain historical runs even when the original API request is removed.
-
-### 🔐 Authentication Foundation
-- User authentication.
-- Protected application views.
-- Workspace-based organization of user activity.
+> **Note:** TestPilot is a learning-built Version 1 platform, not a replacement for commercial tools like Postman.
 
 ---
 
-## 🧰 Technology Stack
+## Screenshots
 
-| Technology | Purpose |
+Screenshots can be placed in `docs/screenshots/`:
+
+| Screen | Expected File |
 |---|---|
-| Python | Core programming language |
-| Django | Backend web framework |
-| Django ORM | Database models and relationships |
-| HTTPX | HTTP request execution |
-| SQLite | Development database |
-| HTML / CSS / Bootstrap | Server-rendered application interface |
-| Git & GitHub | Version control and source management |
-| Django Test Framework | Automated application and service tests |
+| Overview Dashboard | `docs/screenshots/overview.png` |
+| Workspace Overview | `docs/screenshots/workspace.png` |
+| Request Builder | `docs/screenshots/request-builder.png` |
+| Execution Details | `docs/screenshots/execution-detail.png` |
+| Execution History | `docs/screenshots/execution-history.png` |
+| Analytics Dashboard | `docs/screenshots/analytics.png` |
 
 ---
 
-## 🏗️ Application Architecture
+## Features
 
-TestPilot separates request configuration, execution, and execution history into dedicated parts of the application.
+| Category | Implemented Capabilities |
+|---|---|
+| **Workspaces & RBAC** | User-owned workspaces, `WorkspaceMember` roles (`OWNER`, `EDITOR`, `VIEWER`), and member management UI (`/workspaces/<id>/members/`). |
+| **API Request Builder** | Create/edit `GET`, `POST`, `PUT`, `PATCH`, `DELETE` requests with query parameters, headers, and JSON bodies. |
+| **Safe HTTP Execution** | Controlled `httpx` client with timeouts, response size limits (`1 MB`), redirect blocking, and SSRF validation. |
+| **Declarative Assertions** | `TestCase` and `Assertion` models supporting status, header, JSON path, text, and response-time checks—no arbitrary Python execution. |
+| **Collections & Chaining** | Ordered `Collection` execution, environment variable substitution (`{{base_url}}`), response extraction rules, and stop/continue failure policies. |
+| **Background Automation** | Celery + Redis async collection execution (`CollectionRun`), `CollectionSchedule` with DB-level duplicate-dispatch locking, bounded network retries, and in-app `Notification` records. |
+| **History & Analytics** | Filterable execution history (`/runs/`), pass-rate & average response time dashboard (`/runs/analytics/`), and run-to-run comparison (`/runs/compare/<id>/<other_id>/`). |
+| **Extensions** | OpenAPI 3.x JSON import (`/workspaces/<id>/requests/import-openapi/`), bounded performance smoke tests (`1–10` sequential runs), and `manage.py run_collection` for CI. |
+
+---
+
+## Architecture
 
 ```mermaid
 flowchart TD
-    A[User] --> B[Django Application]
-    B --> C[Authentication]
-    B --> D[Workspace Management]
-    D --> E[API Request Configuration]
-    E --> F[Request Execution Service]
-    F --> G[HTTPX Client]
-    G --> H[External Target API]
-    H --> I[HTTP Response]
-    I --> J[Run Service]
-    J --> K[(Database)]
-    K --> L[Execution History]
-    L --> M[Response Inspection]
+    A[Browser / HTMX + Alpine.js] --> B[Django Views & Ownership Checks]
+    B --> C[URL & SSRF Validation]
+    C --> D[HTTPX Execution Service]
+    D --> E[Target API]
+    E --> F[Response Capture & Header Masking]
+    F --> G[Declarative Assertion Evaluator]
+    G --> H[(SQLite / Database)]
+    B -.->|Async Collection| I[Redis Broker & Celery Worker]
+    I --> D
 ```
 
-### Request execution lifecycle
-
-1. A user creates or selects an API request.
-2. TestPilot passes the configured request to the execution service.
-3. HTTPX sends the request to the target API.
-4. The application measures the execution duration.
-5. The response details are collected.
-6. A run record stores the request snapshot and response information.
-7. The user can review the execution result.
-
-This separation keeps HTTP communication out of the views and makes the execution logic easier to test and maintain.
+* **Service-Layer Separation:** Outbound HTTP execution (`api_requests/services.py`), collection orchestration (`runs/execution.py`), and reporting (`runs/reporting.py`) live outside Django views so they can be tested independently.
+* **Background Processing:** `runs/tasks.py` runs `CollectionRun` jobs via Celery + Redis, retrying only transient network errors (`httpx.RequestError`, `ConnectionError`, `TimeoutError`) with exponential backoff.
 
 ---
 
-## 🗃️ Data Model
+## Technology Stack
 
-The core data model is designed around workspaces, configurable API requests, and individual execution records.
-
-```mermaid
-erDiagram
-    USER ||--o{ WORKSPACE : owns
-    WORKSPACE ||--o{ API_REQUEST : contains
-    API_REQUEST ||--o{ RUN : produces
-
-    WORKSPACE {
-        int id
-        string name
-    }
-
-    API_REQUEST {
-        int id
-        string name
-        string method
-        string url
-        json headers
-        json query_params
-        json body
-        datetime created_at
-        datetime updated_at
-    }
-
-    RUN {
-        int id
-        json request_snapshot
-        int status_code
-        float response_time_ms
-        json response_headers
-        text response_body
-        datetime created_at
-    }
-```
-
-### Main models
-
-**Workspace**
-
-Groups API requests under a project or testing environment.
-
-**APIRequest**
-
-Stores the request configuration, including its workspace, name, HTTP method, URL, headers, query parameters, and body.
-
-**Run**
-
-Stores the result of an execution. The request snapshot preserves the configuration used at execution time, while response fields capture the returned status code, timing, headers, and body.
+| Technology | Version | Purpose |
+|---|---|---|
+| **Python** | 3.12+ | Backend language |
+| **Django** | 6.1.2 | Web framework, ORM, auth, templates |
+| **HTTPX** | 0.28.1 | Controlled outbound HTTP client |
+| **Celery** | 5.7.0 | Asynchronous task execution |
+| **Redis** | 8.2.0 | Celery message broker & result backend |
+| **Tailwind CSS** | v4 (`pytailwindcss` 0.4.2) | Utility-first styling (compiled CLI) |
+| **HTMX** | 2.0.4 | Server-driven partial refreshes |
+| **Alpine.js** | 3.14.8 | Theme toggle & `Ctrl+K` command palette |
+| **SQLite** | Built-in | Default local database |
 
 ---
 
-## 🧪 Testing Strategy
+## Project Structure
 
-TestPilot's own backend is tested using Django's testing framework and HTTPX's mocking capabilities.
-
-The testing approach covers:
-
-- Request execution service behaviour.
-- Successful HTTP responses.
-- Response data handling.
-- Execution timing.
-- Run creation and persistence.
-- Error and edge-case handling.
-
-HTTPX `MockTransport` can simulate API responses without depending on a live external server. This makes service tests repeatable and helps isolate application logic from network behaviour.
-
-Run the test suite:
-
-```bash
-python manage.py test
+```text
+TestPilot/
+├── api_requests/        # APIRequest model, SSRF-safe HTTPX executor, OpenAPI importer
+├── config/              # Django settings, root URLs, Celery app config
+├── request_collections/ # Collection & CollectionRequest ordering + extraction rules
+├── runs/                # Run, CollectionRun, CollectionSchedule, Notification, tasks, reporting
+├── test_cases/          # TestCase, Assertion, and declarative evaluator
+├── workspaces/          # Workspace, Environment, and WorkspaceMember (RBAC)
+├── templates/           # Django HTML templates (light/dark Editorial Swiss UI)
+├── static/css/          # Tailwind CSS v4 input.css and compiled app.css
+├── .github/workflows/   # GitHub Actions CI workflow (ci.yml)
+├── .env.example         # Environment variable template
+├── SECURITY_REVIEW.md   # Security & reliability checklist
+└── manage.py
 ```
 
 ---
 
-## 🚀 Getting Started
-
-Follow these steps to run TestPilot locally.
+## Installation and Setup
 
 ### Prerequisites
+* Python 3.12+
+* Git
+* Redis server (optional for local development if `CELERY_TASK_ALWAYS_EAGER=True`)
 
-- Python 3.12 or later
-- Git
-- pip
-- A terminal or code editor
+### Windows (PowerShell)
 
-> Use the Python version supported by your installed dependencies and project environment.
+```powershell
+git clone https://github.com/rhutik123/TestPilot.git
+cd TestPilot
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+Copy-Item .env.example .env
+python manage.py migrate
+python manage.py createsuperuser
+.\.venv\Scripts\tailwindcss.exe -i static/css/input.css -o static/css/app.css --minify
+python manage.py runserver 8000
+```
 
-### 1. Clone the repository
+### Linux / macOS
 
 ```bash
 git clone https://github.com/rhutik123/TestPilot.git
 cd TestPilot
-```
-
-### 2. Create a virtual environment
-
-**Windows**
-
-```bash
-python -m venv venv
-venv\Scripts\activate
-```
-
-** macOS / Linux**
-
-```bash
-python3 -m venv venv
-source venv/bin/activate
-```
-
-### 3. Install dependencies
-
-If the repository includes a `requirements.txt` file:
-
-```bash
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
-```
-
-Otherwise, install the dependencies specified by the project's dependency configuration.
-
-### 4. Apply database migrations
-
-```bash
+cp .env.example .env
 python manage.py migrate
-```
-
-### 5. Create an administrator account
-
-```bash
 python manage.py createsuperuser
+tailwindcss -i static/css/input.css -o static/css/app.css --minify
+python manage.py runserver 8000
 ```
 
-### 6. Start the development server
-
+*(Optional) Start a Celery worker in a separate terminal when Redis is running:*
 ```bash
-python manage.py runserver
+celery -A config worker -l info
 ```
-
-Open the application at:
-
-```text
-http://127.0.0.1:8000/
-```
-
-> **Configuration note:** Keep secrets and environment-specific settings outside version control. Never commit real credentials, secret keys, or production database passwords.
 
 ---
 
-## 🔄 Example Workflow
+## Environment Variables
 
-A typical API testing session in TestPilot looks like this:
+Create a local `.env` file from `.env.example` (never commit `.env`):
 
-| Step | Action | Result |
+| Variable | Purpose | Required |
 |---|---|---|
-| 01 | Create a workspace | A dedicated place for API requests |
-| 02 | Add an API request | Request configuration is saved |
-| 03 | Select an HTTP method | The request method is defined |
-| 04 | Configure URL, headers and body | Request is ready to execute |
-| 05 | Execute the request | HTTPX sends it to the target API |
-| 06 | Inspect the response | Status, timing, headers and body are available |
-| 07 | Review run history | Previous execution details can be revisited |
-
-### Example target API
-
-TestPilot was developed alongside a separate project called **TestTarget**, a Django REST Framework API that acts as a controlled API under test.
-
-Keeping the projects separate provides a useful development setup:
-
-- **TestPilot:** The API testing application.
-- **TestTarget:** The API used to verify request execution and response handling.
-
-This separation also makes it possible to use TestPilot against other accessible HTTP APIs.
+| `DJANGO_SECRET_KEY` | Django cryptographic signing key | In production |
+| `DJANGO_DEBUG` | `True` for local dev, `False` in production | No (default: `True`) |
+| `DJANGO_ALLOWED_HOSTS` | Comma-separated allowed hostnames | In production |
+| `CELERY_BROKER_URL` | Redis broker URL (e.g. `redis://localhost:6379/0`) | When using Celery |
+| `CELERY_RESULT_BACKEND` | Redis result backend URL | When using Celery |
+| `CELERY_TASK_ALWAYS_EAGER` | Set `True` to run Celery tasks synchronously in tests | No (default: `False`) |
 
 ---
 
-## 📁 Project Organization
+## Running Tests
 
-The application follows a Django app-based structure. The exact directory layout may evolve as the project grows.
+```powershell
+# Django system checks
+.\.venv\Scripts\python.exe manage.py check
 
-```text
-TestPilot/
-│
-├── manage.py
-│
-├── config/                 # Django project configuration
-│
-├── apps/
-│   ├── workspaces/         # Workspace management
-│   ├── api_requests/       # API request configuration
-│   └── runs/               # Execution history and results
-│
-├── templates/              # Django templates
-├── static/                 # CSS, JavaScript and static assets
-│
-├── requirements.txt
-├── .gitignore
-└── README.md
+# Run Phase 8–10 tests (Celery eager mode, reporting, CI, OpenAPI, smoke, RBAC)
+.\.venv\Scripts\python.exe manage.py test runs.test_p08 runs.test_p09 runs.test_p10
+
+# Run full test suite
+.\.venv\Scripts\python.exe manage.py test
 ```
 
 ---
 
-## 🔭 Future Scope
+## Security Considerations
 
-TestPilot is designed with room to grow beyond basic request execution.
-
-Potential enhancements include:
-
-- **Collections:** Group related API requests and execute them together.
-- **Environment variables:** Manage development, staging, and production configurations.
-- **Automated assertions:** Validate status codes, response fields, headers, and JSON values.
-- **Test suites:** Create reusable collections of automated test cases.
-- **Data-driven testing:** Run requests against multiple sets of input data.
-- **Authentication helpers:** Support common API authentication methods.
-- **Response comparison:** Compare results across multiple executions.
-- **Reporting:** Generate downloadable execution reports.
-- **PostgreSQL support:** Use PostgreSQL for a more production-oriented database setup.
-- **Docker support:** Simplify application setup and deployment.
-- **CI/CD integration:** Run API test suites as part of an automated pipeline.
-- **AI-assisted testing:** Explore generating test scenarios and assertions with AI, while keeping execution results verifiable.
+* **Authentication & Ownership:** Views require `@login_required` and filter querysets by `workspace__owner=request.user`.
+* **SSRF Protection:** `validate_url()` blocks private, link-local, and cloud metadata IPs (`169.254.169.254`). Loopback (`127.0.0.1` / `localhost`) is permitted only when `DEBUG=True` for local target testing.
+* **Request Limits:** `10s` timeout, `1 MB` max request/response size, and automatic redirects disabled.
+* **Secret Redaction:** Sensitive headers (`Authorization`, `Cookie`, `Set-Cookie`) are masked in stored snapshots and assertion results.
+* **Known Limitation:** `DEBUG=True` and SQLite are configured for local development; production deployment requires `DEBUG=False`, a dedicated database (e.g., PostgreSQL), and HTTPS termination.
 
 ---
 
-## 🎯 Engineering Focus
+## Roadmap
 
-TestPilot is more than a CRUD application. It is a hands-on project for applying practical backend engineering concepts:
-
-- Designing relational database models.
-- Working with Django ORM and migrations.
-- Separating views, forms, and business logic into maintainable components.
-- Building reusable service layers.
-- Handling HTTP requests and responses.
-- Measuring request execution time.
-- Preserving historical execution data.
-- Writing isolated tests using mocks.
-- Using Git and GitHub to manage development.
+- [x] Workspaces, Environments & Authentication
+- [x] Request Builder & SSRF-Safe HTTPX Executor
+- [x] Declarative Assertions & Test Cases
+- [x] Ordered Collections & Variable Chaining
+- [x] Celery + Redis Async Execution, Scheduling & Notifications
+- [x] Execution History, Analytics Dashboard & Regression Comparison
+- [x] Tailwind CSS v4 + HTMX + Alpine.js UI Overhaul
+- [x] CI Command, OpenAPI Import, Smoke Tests & Workspace RBAC
 
 ---
 
-## 👨‍💻 Developer
+## Author
 
-**Rhutik Bhoir**
+**Rhutik Bhoir** — [github.com/rhutik123](https://github.com/rhutik123)  
+Repository: [https://github.com/rhutik123/TestPilot](https://github.com/rhutik123/TestPilot)
 
-Python & Django Developer | Backend Development | API Testing
+## License
 
-- GitHub: [@rhutik123](https://github.com/rhutik123)
-- Project: [TestPilot](https://github.com/rhutik123/TestPilot)
-- Companion API: [TestTarget](https://github.com/rhutik123/TestTarget)
-
----
-
-<div align="center">
-
-### Built to make API testing more organized, repeatable, and developer-friendly.
-
-**TestPilot — Build. Execute. Inspect. Improve.**
-
-</div>
+No `LICENSE` file is currently included in this repository.

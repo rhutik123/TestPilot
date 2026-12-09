@@ -1,176 +1,42 @@
-
 {% extends "base.html" %}
-
 {% block title %}{{ collection.name }} | TestPilot{% endblock %}
 
 {% block content %}
-
-<div class="container mt-4">
-
-    <div class="mb-4">
-        <a href="{% url 'collection-list' workspace.id %}"
-           class="text-decoration-none">
-            &larr; Back to Collections
-        </a>
+<div class="flex flex-wrap items-end justify-between gap-4 pb-6 mb-6 border-b-2 border-tp-text">
+    <div>
+        <div class="text-xs font-mono uppercase tracking-wider text-tp-muted mb-1">{{ workspace.name }} · Collection</div>
+        <h1 class="text-3xl font-bold tracking-tight">{{ collection.name }}</h1>
+        <p class="text-sm text-tp-muted mt-1">{{ collection.description|default:"Ordered request suite." }}</p>
     </div>
-
-    <div class="mb-4">
-        <h2>{{ collection.name }}</h2>
-
-        <p class="text-muted">
-            {{ collection.description|default:"No description provided." }}
-        </p>
-
-        <span class="badge bg-secondary">
-            {{ collection_items|length }} Requests
-        </span>
-    </div>
-
-    <div class="card shadow-sm mb-4">
-        <div class="card-body">
-
-            <h5 class="card-title">Add API Request</h5>
-
-            {% if available_requests %}
-
-                <form method="POST"
-                      action="{% url 'collection-add-request' workspace.id collection.id %}">
-
-                    {% csrf_token %}
-
-                    <div class="mb-3">
-                        <label for="api_request_id" class="form-label">
-                            Select API Request
-                        </label>
-
-                        <select name="api_request_id"
-                                id="api_request_id"
-                                class="form-select"
-                                required>
-
-                            <option value="">Choose an API request</option>
-
-                            {% for api_request in available_requests %}
-                                <option value="{{ api_request.id }}">
-                                    {{ api_request.name }} ({{ api_request.method }})
-                                </option>
-                            {% endfor %}
-
-                        </select>
-                    </div>
-
-                    <button type="submit" class="btn btn-primary">
-                        Add Request
-                    </button>
-
-                </form>
-
-            {% else %}
-
-                <p class="text-muted mb-0">
-                    All API requests in this workspace have already
-                    been added to this collection, or no requests exist.
-                </p>
-
-            {% endif %}
-
-        </div>
-    </div>
-
-    <h4 class="mb-3">Collection Requests</h4>
-
-    {% if collection_items %}
-
-        <div class="row">
-
-            {% for item in collection_items %}
-
-                {% with api_request=item.api_request %}
-
-                    <div class="col-md-6 mb-3">
-
-                        <div class="card shadow-sm">
-                            <div class="card-body">
-
-                                <div class="d-flex justify-content-between align-items-center mb-3">
-
-                                    <h5 class="card-title mb-0">
-                                        {{ api_request.name }}
-                                    </h5>
-
-                                    <span class="badge bg-primary">
-                                        Position {{ item.position }}
-                                    </span>
-
-                                </div>
-
-                                <span class="badge bg-secondary">
-                                    {{ api_request.method }}
-                                </span>
-
-                                <p class="text-muted text-break mt-2 mb-3">
-                                    {{ api_request.url }}
-                                </p>
-
-                                <div class="d-flex flex-wrap gap-2">
-
-                                    <form method="POST"
-                                          action="{% url 'collection-move-request' workspace.id collection.id item.id 'up' %}">
-                                        {% csrf_token %}
-
-                                        <button type="submit"
-                                                class="btn btn-outline-primary btn-sm"
-                                                {% if forloop.first %}disabled{% endif %}>
-                                            Move Up
-                                        </button>
-                                    </form>
-
-                                    <form method="POST"
-                                          action="{% url 'collection-move-request' workspace.id collection.id item.id 'down' %}">
-                                        {% csrf_token %}
-
-                                        <button type="submit"
-                                                class="btn btn-outline-primary btn-sm"
-                                                {% if forloop.last %}disabled{% endif %}>
-                                            Move Down
-                                        </button>
-                                    </form>
-
-                                    <form method="POST"
-                                          action="{% url 'collection-remove-request' workspace.id collection.id api_request.id %}"
-                                          onsubmit="return confirm('Remove this request from the collection?');">
-
-                                        {% csrf_token %}
-
-                                        <button type="submit"
-                                                class="btn btn-outline-danger btn-sm">
-                                            Remove
-                                        </button>
-
-                                    </form>
-
-                                </div>
-
-                            </div>
-                        </div>
-
-                    </div>
-
-                {% endwith %}
-
-            {% endfor %}
-
-        </div>
-
-    {% else %}
-
-        <div class="alert alert-info">
-            This collection has no requests yet.
-            Add an existing API request above.
-        </div>
-
-    {% endif %}
-
+    <a href="{% url 'collection-list' workspace.id %}" class="px-3 py-2 rounded border border-tp-border bg-tp-surface text-xs font-medium hover:bg-tp-surface-2">&larr; Collections</a>
 </div>
 
+<div class="bg-tp-surface border border-tp-border rounded-md overflow-hidden">
+    {% if collection_requests %}
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+            <thead>
+                <tr class="border-b border-tp-border bg-tp-surface-2 text-xs font-mono uppercase text-tp-muted">
+                    <th class="py-3 px-4">#</th>
+                    <th class="py-3 px-4">Method</th>
+                    <th class="py-3 px-4">Name</th>
+                    <th class="py-3 px-4">URL</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-tp-border">
+            {% for item in collection_requests %}
+                <tr class="hover:bg-tp-surface-2">
+                    <td class="py-3 px-4 font-mono text-xs">{{ item.order|default:forloop.counter }}</td>
+                    <td class="py-3 px-4"><span class="px-2 py-0.5 rounded bg-tp-surface-2 text-xs font-mono font-semibold text-tp-accent">{{ item.api_request.method }}</span></td>
+                    <td class="py-3 px-4 font-medium">{{ item.api_request.name }}</td>
+                    <td class="py-3 px-4 font-mono text-xs text-tp-muted break-all">{{ item.api_request.url }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="p-8 text-center text-tp-muted">No requests in this collection yet.</div>
+    {% endif %}
+</div>
 {% endblock %}

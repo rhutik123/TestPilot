@@ -2,43 +2,62 @@
 {% block title %}Team Members | TestPilot{% endblock %}
 
 {% block content %}
-<div class="mb-3">
-    <a href="{% url 'workspace-detail' workspace.id %}" class="text-decoration-none">&larr; Back to Workspace</a>
+<div class="flex flex-wrap items-end justify-between gap-4 pb-6 mb-6 border-b-2 border-tp-text">
+    <div>
+        <div class="text-xs font-mono uppercase tracking-wider text-tp-muted mb-1">Access Control</div>
+        <h1 class="text-3xl lg:text-4xl font-bold tracking-tight">Team Members</h1>
+        <p class="text-sm text-tp-muted mt-1">Owner: <strong class="text-tp-text">{{ workspace.owner.username }}</strong></p>
+    </div>
+    <a href="{% url 'workspace-detail' workspace.id %}" class="px-3 py-2 rounded border border-tp-border bg-tp-surface text-xs font-medium hover:bg-tp-surface-2">&larr; Back to Workspace</a>
 </div>
-<h2>Team Members — {{ workspace.name }}</h2>
-<p class="text-muted">Owner: {{ workspace.owner.username }}</p>
 
 {% if error %}
-    <div class="alert alert-danger">{{ error }}</div>
+    <div class="p-3 mb-4 rounded border border-tp-danger text-tp-danger bg-tp-surface text-sm">{{ error }}</div>
 {% endif %}
 
-<form method="post" class="row g-2 align-items-end mb-4">
-    {% csrf_token %}
-    <div class="col-auto">
-        <label class="form-label">Username</label>
-        <input type="text" name="username" class="form-control" required>
-    </div>
-    <div class="col-auto">
-        <label class="form-label">Role</label>
-        <select name="role" class="form-select">
-            <option value="VIEWER">Viewer</option>
-            <option value="EDITOR">Editor</option>
-            <option value="OWNER">Owner</option>
-        </select>
-    </div>
-    <div class="col-auto">
-        <button type="submit" class="btn btn-primary">Add Member</button>
-    </div>
-</form>
+<div class="bg-tp-surface border border-tp-border rounded-md p-5 mb-6">
+    <form method="post" class="flex flex-wrap items-end gap-4">
+        {% csrf_token %}
+        <div class="flex-1 min-w-[220px]">
+            <label class="block text-xs font-semibold text-tp-muted mb-1.5">Username</label>
+            <input type="text" name="username" required placeholder="e.g. alice_editor">
+        </div>
+        <div class="w-48">
+            <label class="block text-xs font-semibold text-tp-muted mb-1.5">Role</label>
+            <select name="role">
+                <option value="VIEWER">Viewer</option>
+                <option value="EDITOR">Editor</option>
+                <option value="OWNER">Owner</option>
+            </select>
+        </div>
+        <button type="submit" class="px-4 py-2 rounded bg-tp-accent text-white text-sm font-semibold hover:opacity-90 cursor-pointer">+ Add Member</button>
+    </form>
+</div>
 
-<ul class="list-group">
-    {% for member in members %}
-        <li class="list-group-item d-flex justify-content-between align-items-center">
-            <span>{{ member.user.username }}</span>
-            <span class="badge bg-secondary">{{ member.role }}</span>
-        </li>
-    {% empty %}
-        <li class="list-group-item text-muted">No additional members yet.</li>
-    {% endfor %}
-</ul>
+<div class="bg-tp-surface border border-tp-border rounded-md overflow-hidden">
+    {% if members %}
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+            <thead>
+                <tr class="border-b border-tp-border bg-tp-surface-2 text-xs font-mono uppercase text-tp-muted">
+                    <th class="py-3 px-4">Username</th>
+                    <th class="py-3 px-4">Role</th>
+                    <th class="py-3 px-4 text-right">Status</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-tp-border">
+            {% for member in members %}
+                <tr class="hover:bg-tp-surface-2">
+                    <td class="py-3 px-4 font-medium">{{ member.user.username }}</td>
+                    <td class="py-3 px-4"><span class="px-2 py-0.5 rounded bg-tp-surface-2 text-xs font-mono font-semibold text-tp-accent">{{ member.role }}</span></td>
+                    <td class="py-3 px-4 text-right text-xs font-mono text-tp-success">Active</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="p-8 text-center text-tp-muted">No additional members yet.</div>
+    {% endif %}
+</div>
 {% endblock %}
