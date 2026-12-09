@@ -136,8 +136,9 @@ def api_request_execute(request, workspace_id, request_id):
             "Requests to this port are not allowed."
         )
 
-    # Only allow explicitly approved hosts.
-    if hostname not in allowed_hosts:
+    # In production (DEBUG=False), only allow explicitly approved hosts.
+    # In local dev (DEBUG=True), allow any public HTTPS host (SSRF IP checks still run in services.py).
+    if not settings.DEBUG and hostname not in allowed_hosts:
         return HttpResponseForbidden(
             "Requests to this destination are not allowed."
         )
