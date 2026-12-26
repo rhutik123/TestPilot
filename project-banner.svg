@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="222" viewBox="0 0 960 222">
+<title>TestPilot — API TESTING</title>
+<defs><radialGradient id="glow" cx="81%" cy="52%" r="52%"><stop stop-color="#76caff" stop-opacity=".2"/><stop offset="1" stop-color="#76caff" stop-opacity="0"/></radialGradient>
+<pattern id="grid" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#76caff" opacity=".24"/></pattern></defs>
+<style>.pulse{animation:lit 2.6s ease-in-out infinite alternate}@keyframes lit{to{opacity:.25}}.flow{stroke-dasharray:8 12;animation:trace 2s linear infinite}@keyframes trace{to{stroke-dashoffset:-40}}@media(prefers-reduced-motion:reduce){.pulse,.flow{animation:none}}</style>
+<rect width="960" height="222" rx="16" fill="#091b27"/><rect width="960" height="222" rx="16" fill="url(#glow)"/><rect x="530" y="12" width="412" height="198" fill="url(#grid)"/>
+<g font-family="Consolas,monospace" fill="#76caff"><circle class="pulse" cx="51" cy="51" r="5"/><text x="68" y="57" font-size="17" letter-spacing="3">API TESTING</text>
+<text x="43" y="132" font-family="Segoe UI,Arial,sans-serif" font-size="64" font-weight="700" letter-spacing="-2" fill="#f5f7f4">TestPilot</text>
+<text x="48" y="178" font-size="20" fill="#bfd1dd" xml:space="preserve">Django   /   HTTPX   /   Redis</text></g>
+<g stroke="#76caff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="#0b2231"><path class="flow" d="M560 110H923"/><g transform="translate(620 110)"><circle r="41"/><path stroke-width="5" d="M-6 -14l-15 14 15 14m12 -28 15 14 -15 14"/></g><g transform="translate(749 110)"><circle r="41"/><path stroke-width="5" d="M-20 -9h40l-10 -10m10 28h-40l10 10"/></g><g transform="translate(878 110)"><circle r="41"/><path stroke-width="5" d="M-19 0l13 13 25 -27"/></g><circle class="pulse" cx="878" cy="110" r="50" fill="none" opacity=".6"/></g></svg>
